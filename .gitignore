@@ -1,5 +1,6 @@
 # Your data never goes in the repo
 chats/
+memory.json
 logs/
 profile/
 *.json.tmp

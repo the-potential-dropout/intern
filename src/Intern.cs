@@ -72,6 +72,25 @@ static partial class OllamaChat
         if (path.StartsWith("/api/agent/") || path == "/api/pick-folder") { AgentApi(ctx, path); return; }
         if (path.StartsWith("/api/pdf/") || path == "/api/save" || path.StartsWith("/api/vendor/")) { FilesApi(ctx, path); return; }
         if (path.StartsWith("/api/phone/")) { PhoneApi(ctx, path); return; }
+        if (path == "/api/memory") {
+            // Always-true facts about the user, used in every chat. Kept in memory.json next to the app.
+            string file = Path.Combine(Root, "memory.json");
+            lock (FileLock) {
+                if (req.HttpMethod == "PUT") {
+                    string body; using (var r = new StreamReader(req.InputStream, Encoding.UTF8)) body = r.ReadToEnd();
+                    File.WriteAllText(file + ".tmp", body, new UTF8Encoding(false));
+                    if (File.Exists(file)) File.Delete(file);
+                    File.Move(file + ".tmp", file);
+                    res.StatusCode = 204; return;
+                }
+                if (req.HttpMethod == "POST" && req.QueryString["reveal"] == "1") {
+                    if (File.Exists(file)) Process.Start("explorer.exe", "/select,\"" + file + "\""); else Process.Start("explorer.exe", "\"" + Root + "\"");
+                    res.StatusCode = 204; return;
+                }
+                Send(res, File.Exists(file) ? File.ReadAllText(file, Encoding.UTF8) : "{\"about\":\"\",\"items\":[]}", "application/json; charset=utf-8");
+            }
+            return;
+        }
         Directory.CreateDirectory(ChatDir);
         string rest = path.Substring("/api/chats".Length).Trim('/');
 

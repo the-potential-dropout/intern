@@ -59,7 +59,7 @@ const TOUR = [
       <li><b>Your own fine-tuned or custom models:</b> export a GGUF file, then either load it in LM Studio, or run <code>ollama create my-model -f Modelfile</code> (with <code>FROM ./my-model.gguf</code>). It shows up like any other model.</li>
       <li>Intern gives agent-capable Ollama models a bigger memory window (32K tokens) automatically, with no extra disk space.</li></ul>` },
   { title: 'Private, free for noncommercial use', body: `
-    <ul class="g-list"><li>Your chats are plain <code>.json</code> files in Intern's <b>chats</b> folder (the folder button in the sidebar). Nothing is uploaded.</li>
+    <ul class="g-list"><li><b>Memory:</b> save facts about yourself in the <b>Memory</b> window (sidebar), or start a message with <code>remember:</code>. Intern keeps them in mind in every chat.</li><li>Your chats are plain <code>.json</code> files in Intern's <b>chats</b> folder (the folder button in the sidebar). Nothing is uploaded.</li>
     <li>Intern is <b>free for personal, educational and other noncommercial use</b> (PolyForm Noncommercial 1.0.0). Commercial use needs a license: <a href="mailto:thepotentialdropout@gmail.com">thepotentialdropout@gmail.com</a>.</li></ul>
     <a class="support big" href="${LINKS.patreon}" target="_blank" rel="noopener"><span class="heart">&#9829;</span><span><b>Support Intern on Patreon</b><small>It's free and independently made. Support keeps it that way and funds new features.</small></span></a>` },
 ];

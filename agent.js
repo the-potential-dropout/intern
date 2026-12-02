@@ -198,7 +198,11 @@ async function sendAgent(chat, text, atts) {
     Agent.runs[chat.sessionId] = { chat, msg };
     state.streaming.sid = chat.sessionId;
     const files = (user.images || []).map((b, i) => ({ uri: `data:${mimeOf(b)};base64,${b}`, name: `image-${i + 1}` }));
-    const promptText = (user.docText ? user.docText + '\n\n' : '') + (text || 'Please look at the attached file(s).');
+    // Give the agent your saved memory at the start of a session, and again whenever it changes.
+    const memo = memoryPrompt(), memHash = memoryHash();
+    const memBlock = memo && chat.memSent !== memHash ? `<user-memory>\n${memo}\n</user-memory>\n\n` : '';
+    if (memo) chat.memSent = memHash;
+    const promptText = memBlock + (user.docText ? user.docText + '\n\n' : '') + (text || 'Please look at the attached file(s).');
     msg.activity = 'Reading your request';
     await api('POST', `/oc/session/${chat.sessionId}/prompt`, { text: promptText, ...(files.length ? { files } : {}) });
     watchRun(chat.sessionId);
@@ -465,9 +469,11 @@ function renderPanel() {
     ${mode === 'agent' ? `<dt>Folder</dt><dd class="mono" title="${esc((chat && chat.dir) || '')}">${esc((chat && chat.dir) || 'not chosen')} <button class="mini" id="pnlFolder" title="${chat && chat.sessionId ? 'Open in File Explorer' : 'Change folder'}">${I.folder}</button></dd>
     <dt>Permissions</dt><dd>${esc(PERM_MODES[permMode(chat)].label)}</dd>
     <dt>Limited to</dt><dd>This folder only</dd>` : ''}
+    <dt>Memory</dt><dd>${activeMemories().length + (Memory.about.trim() ? 1 : 0) ? `${activeMemories().length} fact${activeMemories().length === 1 ? '' : 's'}${Memory.about.trim() ? ' + about you' : ''} <button class="mini" id="pnlMem" title="Edit memory">${I.edit}</button>` : 'Nothing saved <button class="mini" id="pnlMem" title="Add memory">' + I.edit + '</button>'}</dd>
     <dt>Runs on</dt><dd>This computer only · Windows</dd>
   </dl>`);
   $('#panelBody').innerHTML = html;
   const pf = $('#pnlFolder'); if (pf) pf.onclick = () => $('#folderBtn').click();
+  const pm = $('#pnlMem'); if (pm) pm.onclick = openMemory;
   $('#panelBody').querySelectorAll('[data-open]').forEach(b => b.onclick = () => { const o = chat.outputs[+b.dataset.open]; api('POST', '/api/agent/open?dir=' + encodeURIComponent(o.path)).catch(() => {}); });
 }

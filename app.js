@@ -33,6 +33,7 @@ const I = {
   lock: S('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
   xc: S('<circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/>'),
   table: S('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>'),
+  brain: S('<path d="M12 5a3 3 0 0 0-5.8-1A3 3 0 0 0 4 9a3 3 0 0 0 .5 5.5A3 3 0 0 0 8 19a3 3 0 0 0 4 1 3 3 0 0 0 4-1 3 3 0 0 0 3.5-4.5A3 3 0 0 0 20 9a3 3 0 0 0-2.2-5A3 3 0 0 0 12 5Z"/><path d="M12 5v15"/>'),
 };
 
 /* ---------- chat storage: .json files in the app's chats folder ---------- */
@@ -612,6 +613,7 @@ async function send() {
   const text = input.value.trim();
   const atts = state.attachments.filter(a => a.status !== 'error');
   if ((!text && !atts.length) || state.streaming) return;
+  if (!atts.length && rememberQuick(text)) { input.value = ''; autoGrow(); updateChrome(); return; }
   let chat = current(); if (!chat) { newChat(); chat = current(); }
   input.value = ''; autoGrow(); clearAttachments();
   if (chat.mode === 'agent') return sendAgent(chat, text, atts);
@@ -628,7 +630,7 @@ async function send() {
 /* Build the request history within the model's memory window, newest first. */
 function buildHistory(chat, key, upto) {
   const ctx = modelContext(key), budget = Math.floor(ctx * 0.72);
-  const sys = [APP_PROMPT, settings.system.trim()].filter(Boolean).join('\n\n');
+  const sys = [APP_PROMPT, memoryPrompt(), settings.system.trim()].filter(Boolean).join('\n\n');
   const msgs = chat.messages.slice(0, upto).filter(m => !m.error || m.content);
   let used = estTokens(sys) + 400, out = [], trimmed = false;
   for (let i = msgs.length - 1; i >= 0; i--) {
@@ -740,6 +742,7 @@ document.addEventListener('keydown', e => {
     if ($('#lightbox').classList.contains('show')) return $('#lightbox').classList.remove('show');
     if ($('#previewBox').classList.contains('show')) return $('#previewBox').classList.remove('show');
     if ($('#guide').classList.contains('show')) return $('#guide').classList.remove('show');
+    if ($('#memoryBox').classList.contains('show')) return closeMemory();
     if ($('#settings').classList.contains('show')) return closeSettings();
     if (state.streaming) stopCurrent();
     closeMenus();
@@ -786,7 +789,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   $('#newChat').innerHTML = `${I.newChat}<span>New chat</span>`; $('#newChat2').innerHTML = I.newChat;
   $('#searchBox').insertAdjacentHTML('afterbegin', I.search);
   $('#openSettings').innerHTML = `${I.settings}<span>Settings</span>`; $('#openFolder').innerHTML = I.folder;
-  $('#closeSettings').innerHTML = I.x; $('#closePreview').innerHTML = I.x; $('#closePhone').innerHTML = I.x; $('#closeGuide').innerHTML = I.x; $('#toBottom').innerHTML = I.down;
+  $('#closeSettings').innerHTML = I.x; $('#closePreview').innerHTML = I.x; $('#closePhone').innerHTML = I.x; $('#closeMemory').innerHTML = I.x; $('#closeGuide').innerHTML = I.x; $('#toBottom').innerHTML = I.down;
   $('#attachBtn').innerHTML = I.clip; $('#attachFolderBtn').innerHTML = I.folder;
   $('#phoneBtn').innerHTML = S('<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>'); $('#thinkBtn').innerHTML = `${I.bulb}<span>Think</span>`;
   $('#modelBtn').insertAdjacentHTML('beforeend', I.chevDown);
@@ -800,6 +803,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   try { state.chats = (await Store.all()).filter(c => c.messages.length); } catch { toast('Could not load chat history'); }
   try { const p = await Store.folder(); $('#openFolder').title = 'Open chats folder\n' + p; $('#folderPath').textContent = p; } catch {}
   newChat();
+  loadMemory();
   await loadModels();
   pollAgent();
   if (!localStorage.getItem('guideSeen')) openGuide('tour');

@@ -20,6 +20,7 @@
     </div>
     <div class="chat-list" id="chatList"></div>
     <a class="support" href="https://www.patreon.com/cw/ThePotentialDropout" target="_blank" rel="noopener" id="supportBtn"><span class="heart">&#9829;</span><span><b>Support Intern</b><small>Free for noncommercial use. Keep it going on Patreon.</small></span></a>
+    <button class="side-btn mem-btn" id="openMemory" title="Things Intern always remembers about you"></button>
     <div class="side-foot"><button class="side-btn" id="openSettings"></button><button class="icon-btn" id="openGuide" title="Guide: what Intern does and how to set it up"></button><button class="icon-btn" id="openFolder" title="Open chats folder"></button></div>
   </aside>
 
@@ -104,6 +105,21 @@
     <div class="guide-body" id="guideBody"></div>
   </div>
 </div>
+<div class="overlay" id="memoryBox">
+  <div class="modal memory-modal" role="dialog" aria-labelledby="memTitle">
+    <div class="modal-head"><h2 id="memTitle">Memory</h2><span class="tag" id="memCount"></span><button class="icon-btn" id="closeMemory"></button></div>
+    <div class="modal-body">
+      <p class="lead">Things that are always true about you. Intern keeps them in mind in <b>every chat and agent task</b>. Tip: start any message with <code>remember:</code> to add something without opening this window.</p>
+      <div class="field"><label for="memAbout">About you</label>
+        <textarea id="memAbout" placeholder="e.g. I'm Sam, a mechanical engineering student in Montreal. I tutor high-schoolers and run a YouTube channel about engineering."></textarea></div>
+      <div class="field"><label for="memNew">Facts and preferences</label>
+        <div class="mem-add"><input id="memNew" placeholder="e.g. I prefer metric units and short answers" autocomplete="off"><button class="btn primary" id="memAdd">Add</button></div>
+        <ul class="mem-list" id="memList"></ul>
+        <div class="help">Click a fact to edit it. Switch one off to pause it without deleting. Saved on this computer in <a href="#" id="memReveal">memory.json</a>; it's never uploaded.</div></div>
+      <div class="modal-foot"><span></span><button class="btn primary" id="memDone">Done</button></div>
+    </div>
+  </div>
+</div>
 <div class="overlay" id="phoneBox">
   <div class="modal phone-modal" role="dialog" aria-labelledby="phoneTitle">
     <div class="modal-head"><h2 id="phoneTitle">Send files from your phone</h2><button class="icon-btn" id="closePhone"></button></div>
@@ -125,6 +141,7 @@
 <script src="/files.js"></script>
 <script src="/agent.js"></script>
 <script src="/guide.js"></script>
+<script src="/memory.js"></script>
 <script src="/phone.js"></script>
 <script src="/demo.js"></script>
 </body>
