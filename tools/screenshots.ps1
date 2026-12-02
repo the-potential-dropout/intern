@@ -9,7 +9,9 @@ $shots = @(
   @{ name = 'visuals'; hash = 'demo=visuals&theme=light' },
   @{ name = 'paper';  hash = 'demo=agent&theme=paper' },
   @{ name = 'guide';  hash = 'demo=guide&theme=dark' },
-  @{ name = 'setup';  hash = 'demo=setup&theme=light' }
+  @{ name = 'setup';  hash = 'demo=setup&theme=light' },
+  @{ name = 'models'; hash = 'demo=models&theme=dark' },
+  @{ name = 'math';   hash = 'demo=math&theme=light' }
 )
 foreach ($s in $shots) {
   $profile = Join-Path $env:TEMP ("intern-shot-" + [guid]::NewGuid().ToString('N'))

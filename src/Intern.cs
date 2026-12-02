@@ -69,9 +69,14 @@ static partial class OllamaChat
         // Only our own page may call this (blocks other websites from touching your chats).
         string origin = req.Headers["Origin"];
         if (req.Headers["X-OllamaChat"] != "1" || (origin != null && origin != Url.TrimEnd('/'))) { res.StatusCode = 403; return; }
+        if (path == "/api/system" || path == "/api/agent/routes" || path == "/api/agent/context" || path == "/api/agent/route") { RouteApi(ctx, path); return; }
         if (path.StartsWith("/api/agent/") || path == "/api/pick-folder") { AgentApi(ctx, path); return; }
         if (path.StartsWith("/api/pdf/") || path == "/api/save" || path.StartsWith("/api/vendor/")) { FilesApi(ctx, path); return; }
         if (path.StartsWith("/api/phone/")) { PhoneApi(ctx, path); return; }
+        if (path == "/api/storage" || path == "/api/image/install") { StorageApi(ctx, path); return; }
+        if (path.StartsWith("/api/image/")) { ImageApi(ctx, path); return; }
+        if (path.StartsWith("/api/web/")) { WebApi(ctx, path); return; }
+        if (path.StartsWith("/api/audiobook/")) { BookApi(ctx, path); return; }
         if (path == "/api/memory") {
             // Always-true facts about the user, used in every chat. Kept in memory.json next to the app.
             string file = Path.Combine(Root, "memory.json");
@@ -141,6 +146,8 @@ static partial class OllamaChat
             if (path.StartsWith("/api/")) { ChatApi(ctx, path); return; }
             if (path.StartsWith("/oc/")) { ProxyOpenCode(ctx); return; }
             if (path.StartsWith("/lms/")) { ProxyLmStudio(ctx); return; }
+            if (ServeGenerated(res, path)) return;
+            if (ServeBook(ctx, path)) return;
             if (path == "/") path = "/index.html";
             string file = Path.GetFullPath(Path.Combine(Root, path.TrimStart('/').Replace('/', '\\')));
             string ext = Path.GetExtension(file);

@@ -1,6 +1,9 @@
 # Your data never goes in the repo
 chats/
 memory.json
+images/
+audiobooks/
+imagegen/
 logs/
 profile/
 *.json.tmp
@@ -21,3 +24,4 @@ desktop.ini
 
 # Optional diagram library, downloaded by the app when you click Install
 vendor/
+intern-settings.json

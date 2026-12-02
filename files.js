@@ -113,6 +113,10 @@ async function prepareDocs(m, key, signal, progress) {
     // Many files that don't fit together: read them all as one collection, condense in parts, then combine.
     const totalCost = docs.reduce((s, d) => s + estTokens(docText(d)), 0);
     if (docs.length > 3 && totalCost > remaining) {
+      if (canSearch(m.content)) {
+        const r = await searchDocuments(docs, m.content, signal, progress, remaining);
+        if (r) { m.docText = r.text; extra.push(...r.images); m.docs.forEach(d => { d.searched = r.picked; }); if (extra.length) m.images = [...(m.images || []), ...extra]; return; }
+      }
       const index = docs.map(d => `- ${d.name}${d.kind === 'pdf' ? ` (${d.pageCount} pages)` : ''}`).join('\n');
       const r = await condenseDocument({ kind: 'multi', name: `${docs.length} files`, docs }, m.content, key, signal, progress, Math.max(remaining - estTokens(index), 1500));
       m.docText = wrapDoc(`${docs.length} files`, `Files included:\n${index}\n\n${r.notes}`, `${docs.length} files were too much to read at once, so they were read in ${r.parts} parts and condensed into these notes, which cover all of them.`);
@@ -132,6 +136,14 @@ async function prepareDocs(m, key, signal, progress) {
         out.push(wrapDoc(d.name, text)); extra.push(...imgs);
         remaining -= textCost + imgs.length * IMG_TOKENS;
       } else {
+        if (canSearch(m.content)) {
+          const sr = await searchDocuments([d], m.content, signal, progress, share);
+          if (sr) {
+            out.push(sr.text); extra.push(...sr.images);
+            const meta = m.docs.find(x => d.name === x.name || d.name.startsWith(x.name + '/')); if (meta) meta.searched = sr.picked;
+            remaining -= estTokens(sr.text) + sr.images.length * IMG_TOKENS; continue;
+          }
+        }
         const r = await condenseDocument(d, m.content, key, signal, progress, share);
         out.push(wrapDoc(d.name, r.notes, `This document was too long to read in one go, so it was read in ${r.parts} parts and condensed into these notes, which cover all of it.`));
         const meta = m.docs.find(x => d.name === x.name || d.name.startsWith(x.name + '/')); if (meta) meta.condensed = r.parts;
@@ -143,6 +155,56 @@ async function prepareDocs(m, key, signal, progress) {
   } catch (e) {
     if (e.name === 'AbortError') throw e;
     throw new Error('Couldn\'t read the attached file: ' + e.message);
+  }
+}
+
+/* ---------- meaning-based search (local embeddings) ----------
+   For a specific question about files that are too big to read whole, Intern finds the most relevant
+   passages with an embedding model (e.g. qwen3-embedding) instead of condensing everything. */
+const embedModel = () => { const n = state.ollamaNames || []; return n.find(x => /^qwen3-embedding/.test(x)) || n.find(x => /embeddinggemma|nomic-embed|mxbai-embed|bge-m3|embed/i.test(x)) || null; };
+const wantsWhole = q => !q || !q.trim() || /\b(summar\w*|overview|whole|entire|everything|all of (it|them|this)|tl;?dr|outline|key (points|takeaways)|review (it|this|the)|go through)\b/i.test(q);
+const canSearch = q => !!embedModel() && !wantsWhole(q) && profile() !== 'quality';   // Best quality reads whole documents
+async function embedTexts(texts, signal, onBatch) {
+  const out = [], model = embedModel(), B = 24;
+  for (let i = 0; i < texts.length; i += B) {
+    const r = await fetch(OLLAMA + '/api/embed', { method: 'POST', signal, body: JSON.stringify({ model, input: texts.slice(i, i + B).map(t => t.slice(0, 6000)), truncate: true, keep_alive: KEEP_ALIVE }) });
+    const j = await r.json(); if (!r.ok || j.error) throw new Error(j.error || 'embedding failed');
+    out.push(...j.embeddings); if (onBatch) onBatch(Math.min(i + B, texts.length), texts.length);
+  }
+  return out;
+}
+const cosine = (a, b) => { let d = 0, x = 0, y = 0; for (let i = 0; i < a.length; i++) { d += a[i] * b[i]; x += a[i] * a[i]; y += b[i] * b[i]; } return d / (Math.sqrt(x * y) || 1); };
+async function searchDocuments(docs, question, signal, progress, budget) {
+  try {
+    const vision = !!state.caps.vision, chunks = [];
+    for (const d of docs) {
+      if (d.kind === 'pdf') d.pages.forEach(p => splitText((p.text || '').trim() || '(no text on this page)', 380).forEach((t, k) => chunks.push({ doc: d.name, label: `page ${p.page}`, text: t, image: k === 0 && vision && p.image && (p.text || '').trim().length < 400 ? p.image : null })));
+      else splitText(d.text, 380).forEach((t, k, all) => chunks.push({ doc: d.name, label: all.length > 1 ? `part ${k + 1} of ${all.length}` : '', text: t }));
+    }
+    if (chunks.length < 3) return null;
+    const name = docs.length === 1 ? docs[0].name : `${docs.length} files`;
+    progress(`Searching ${name} by meaning: indexing…`);
+    const vecs = await embedTexts(chunks.map(c => `${c.doc} ${c.label}\n${c.text}`), signal, (n, t) => progress(`Searching ${name} by meaning: ${Math.round(n / t * 100)}%`));
+    const [qv] = await embedTexts([question], signal);
+    chunks.forEach((c, i) => { c.score = cosine(qv, vecs[i]); c.i = i; });
+    // Take the best passages (plus their neighbours for context) until the space is used.
+    const ranked = [...chunks].sort((a, b) => b.score - a.score), picked = new Set(); let used = 0, imgs = [];
+    for (const c of ranked) {
+      for (const j of [c.i, c.i + 1, c.i - 1]) {
+        const n = chunks[j]; if (!n || picked.has(j) || n.doc !== c.doc) continue;
+        const cost = estTokens(n.text) + 20 + (n.image ? IMG_TOKENS : 0);
+        if (used + cost > budget) continue;
+        picked.add(j); used += cost; if (n.image && imgs.length < 6) imgs.push(n.image);
+        if (j !== c.i) break;
+      }
+      if (used > budget * 0.95) break;
+    }
+    const body = [...picked].sort((a, b) => a - b).map(j => chunks[j]).map(c => `[${docs.length > 1 ? c.doc + ', ' : ''}${c.label || 'text'}]\n${c.text}`).join('\n\n');
+    const pages = new Set([...picked].map(j => chunks[j].doc + chunks[j].label)).size;
+    return { picked: pages, images: imgs, text: wrapDoc(name, body, `Too long to read whole, so these are the ${pages} most relevant passages to the question, found by searching all of it by meaning. If the answer isn't here, say so and suggest asking for a summary instead.`) };
+  } catch (e) {
+    if (e.name === 'AbortError') throw e;
+    console.warn('search failed, falling back to condensing', e); return null;
   }
 }
 
@@ -214,7 +276,7 @@ async function llmComplete(key, messages, signal) {
     return j.choices[0].message.content || '';
   }
   const r = await fetch(OLLAMA + '/api/chat', { method: 'POST', signal, body: JSON.stringify({
-    model: ollamaRunName(key.slice(7)), stream: false, think: false, options: { temperature: 0.2 },
+    model: ollamaRunName(key.slice(7)), stream: false, think: false, keep_alive: KEEP_ALIVE, options: { temperature: 0.2 },
     messages: messages.map(m => ({ role: m.role, content: m.content, ...(m.images && m.images.length ? { images: m.images } : {}) })) }) });
   const j = await r.json(); if (!r.ok || j.error) throw new Error(j.error || 'Ollama error');
   return (j.message && j.message.content) || '';
@@ -225,6 +287,7 @@ const EXT = { html: 'html', htm: 'html', csv: 'csv', tsv: 'tsv', svg: 'svg', jso
   typescript: 'ts', ts: 'ts', tsx: 'tsx', jsx: 'jsx', css: 'css', xml: 'xml', yaml: 'yml', yml: 'yml', sql: 'sql', sh: 'sh', bash: 'sh', shell: 'sh', powershell: 'ps1', ps1: 'ps1',
   bat: 'bat', java: 'java', c: 'c', cpp: 'cpp', 'c++': 'cpp', cs: 'cs', csharp: 'cs', go: 'go', rust: 'rs', rs: 'rs', ruby: 'rb', rb: 'rb', php: 'php', txt: 'txt', text: 'txt', plaintext: 'txt', mermaid: 'mmd', ini: 'ini', toml: 'toml' };
 function fileButtons(lang) {
+  if (lang === 'image') return `<button class="dl" data-act="dl-gen">${I.download}<span>PNG</span></button><button data-act="reveal-gen" title="Show in the images folder">${I.folder}</button>`;
   if (lang === 'chart' || lang === 'mermaid') return `<button class="dl" data-act="dl-vis-svg">${I.download}<span>SVG</span></button><button class="dl" data-act="dl-vis-png">${I.download}<span>PNG</span></button>`;
   const ext = EXT[lang] || (lang && /^[a-z0-9]{1,5}$/.test(lang) ? lang : 'txt');
   let b = `<button class="dl" data-act="dl" title="Download as .${ext}">${I.download}<span>.${ext}</span></button>`;

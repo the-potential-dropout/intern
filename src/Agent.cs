@@ -17,7 +17,7 @@ using System.Windows.Forms;
 static partial class OllamaChat
 {
     const int OcPort = 47822;
-    const int AgentContext = 32768;            // memory window for agent models (Ollama default is only 4K)
+    // AgentContext (the agent models' memory window) is a setting: see Router.cs
     const string Ollama = "http://127.0.0.1:11434";
     const string LmStudio = "http://127.0.0.1:1234";
 
@@ -86,17 +86,34 @@ static partial class OllamaChat
             var ollamaModels = new Dictionary<string, object>();
             try {
                 var tags = HttpJson("GET", Ollama + "/api/tags");
-                var names = Items(tags["models"]).Select(m => Str(m, "name")).Where(n => n != null).ToList();
+                var tagList = Items(tags["models"]).ToList();
+                var names = tagList.Select(m => Str(m, "name")).Where(n => n != null).ToList();
+                int ctxWanted = AgentContext;
                 foreach (var name in names.Where(n => !IsAgentVariant(n))) {
-                    var caps = new List<string>();
-                    try { var show = HttpJson("POST", Ollama + "/api/show", new Dictionary<string, object> { { "model", name } }, 30000); caps = ((show.ContainsKey("capabilities") ? show["capabilities"] : null) as ArrayList ?? new ArrayList()).Cast<object>().Select(x => x.ToString()).ToList(); } catch { }
+                    var caps = new List<string>(); Dictionary<string, object> show = null;
+                    try { show = HttpJson("POST", Ollama + "/api/show", new Dictionary<string, object> { { "model", name } }, 30000); caps = ((show.ContainsKey("capabilities") ? show["capabilities"] : null) as ArrayList ?? new ArrayList()).Cast<object>().Select(x => x.ToString()).ToList(); } catch { }
+                    // Embedding and voice models aren't chat brains, even if they list tool support.
+                    if (caps.Contains("embedding") || caps.Contains("speech") || !caps.Contains("completion") || name.Contains("embed")) continue;
                     if (!caps.Contains("tools")) { notes.Add(name + " (Ollama) can't use tools, so it's chat-only."); continue; }
                     string variant = AgentVariantName(name);
+                    // Recreate the agent copy if the chosen context window changed.
+                    if (names.Contains(variant)) {
+                        try {
+                            var vs = HttpJson("POST", Ollama + "/api/show", new Dictionary<string, object> { { "model", variant } }, 30000);
+                            var m = System.Text.RegularExpressions.Regex.Match(Str(vs, "parameters") ?? "", @"num_ctx\s+(\d+)");
+                            if (!m.Success || int.Parse(m.Groups[1].Value) != ctxWanted) { names.Remove(variant); Log("resizing " + variant + " to " + ctxWanted); }
+                        } catch { }
+                    }
+                    var tag = tagList.FirstOrDefault(t => Str(t, "name") == name);
+                    double size = 0; double.TryParse(Str(tag, "size"), out size);
+                    double pars = 0; var det = tag != null && tag.ContainsKey("details") ? tag["details"] as Dictionary<string, object> : null;
+                    var pm = System.Text.RegularExpressions.Regex.Match(Str(det, "parameter_size") ?? "", @"([\d.]+)\s*([BM])", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                    if (pm.Success) { pars = double.Parse(pm.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture); if (pm.Groups[2].Value.ToUpperInvariant() == "M") pars /= 1000; }
                     if (!names.Contains(variant)) {
                         agentDetail = "Preparing " + name + " for agent work…";
                         HttpText("POST", Ollama + "/api/create", Json.Serialize(new Dictionary<string, object> {
                             { "model", variant }, { "from", name }, { "stream", false },
-                            { "parameters", new Dictionary<string, object> { { "num_ctx", AgentContext } } } }), 120000);
+                            { "parameters", new Dictionary<string, object> { { "num_ctx", ctxWanted } } } }), 120000);
                         Log("created " + variant);
                     }
                     bool vision = caps.Contains("vision"), thinking = caps.Contains("thinking");
@@ -104,8 +121,8 @@ static partial class OllamaChat
                     ollamaModels[variant] = new Dictionary<string, object> {
                         { "name", name }, { "type", "chat" },
                         { "capabilities", new Dictionary<string, object> { { "tools", true }, { "input", input }, { "output", new[] { "text" } } } },
-                        { "limit", new Dictionary<string, object> { { "context", AgentContext }, { "output", 8192 } } } };
-                    models.Add(new Dictionary<string, object> { { "providerID", "ollama" }, { "id", variant }, { "name", name }, { "source", "Ollama" }, { "vision", vision }, { "thinking", thinking } });
+                        { "limit", new Dictionary<string, object> { { "context", ctxWanted }, { "output", 8192 } } } };
+                    models.Add(new Dictionary<string, object> { { "providerID", "ollama" }, { "id", variant }, { "name", name }, { "source", "Ollama" }, { "vision", vision }, { "thinking", thinking }, { "size", size }, { "params", pars } });
                 }
             } catch (Exception e) { notes.Add("Couldn't read Ollama models: " + e.Message); }
             if (ollamaModels.Count > 0)
@@ -151,7 +168,22 @@ static partial class OllamaChat
 
             var config = new Dictionary<string, object> {
                 { "providers", providers }, { "share", "disabled" },
+                // The agent's web_search tool rotates between OpenCode's built-in search providers (no account needed).
+                { "websearch", new Dictionary<string, object> { { "provider", "random" } } },
                 { "model", models[0]["providerID"] + "/" + models[0]["id"] } };
+
+            // Smart routing: each helper role gets the fastest model that fits in memory next to the main one.
+            object pref; LoadAppSettings().TryGetValue("agentMain", out pref);
+            routePlan = PlanRoutes(models, pref as string);
+            var roles = routePlan.ContainsKey("roles") ? routePlan["roles"] as Dictionary<string, object> : null;
+            if (roles != null && roles.Count > 0) {
+                config["model"] = ((Dictionary<string, object>)roles["build"])["model"];
+                var agentsCfg = new Dictionary<string, object>();
+                foreach (var role in new[] { "explore", "general", "title", "summary", "compaction" })
+                    if (roles.ContainsKey(role)) agentsCfg[role] = new Dictionary<string, object> { { "model", ((Dictionary<string, object>)roles[role])["model"] } };
+                config["agents"] = agentsCfg;
+                Log("routes: " + Json.Serialize(roles));
+            }
 
             agentDetail = "Starting OpenCode…";
             StopOpenCode();
@@ -241,7 +273,7 @@ static partial class OllamaChat
         var req = ctx.Request; var res = ctx.Response;
         if (path == "/api/agent/status") {
             Send(res, Json.Serialize(new Dictionary<string, object> {
-                { "status", agentStatus }, { "detail", agentDetail }, { "models", agentModels }, { "notes", agentNotes } }), "application/json");
+                { "status", agentStatus }, { "detail", agentDetail }, { "models", agentModels }, { "notes", agentNotes }, { "context", AgentContext }, { "routes", routePlan.ContainsKey("roles") ? routePlan["roles"] : null } }), "application/json");
             return;
         }
         if (path == "/api/agent/reload" && req.HttpMethod == "POST") {

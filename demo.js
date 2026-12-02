@@ -46,7 +46,29 @@ function demoChats() {
       'And the calculator, running right here (switch to **Code** to see it):',
       F + 'html filename=discount-calculator.html', '<!doctype html><html><body style="font-family:Segoe UI,system-ui;margin:0;padding:22px;background:#f7f5f0;color:#222"><h2 style="margin:0 0 14px">Discount calculator</h2><label>Price $ <input id=p type=number value=48 style="width:90px;padding:6px"></label> <label style="margin-left:14px">Discount % <input id=d type=range min=0 max=60 value=15></label> <b id=dv>15%</b><p style="font-size:26px;margin:16px 0 0">You pay <b id=o style="color:#2f7a68"></b></p><script>function u(){dv.textContent=d.value+"%";o.textContent="$"+(p.value*(1-d.value/100)).toFixed(2)}p.oninput=d.oninput=u;u()</script></body></html>', F,
     ].join('\n') }] };
-  return [agentDemo, chatDemo, visDemo, ...filler];
+  const mathDemo = { id: 'demomath', mode: 'chat', title: 'Beam bending, explained', created: now - 60 * min, updated: now - 58 * min, messages: [
+    { role: 'user', content: 'How much does a simply supported beam bend under a uniform load?' },
+    { role: 'assistant', modelName: 'Auto → gemma4:26b', route: 'a complex request, so the strongest model', perf: { ttft: 2.4, load: 0, loaded: false, promptTok: 1830, prefillTps: 210, genTok: 412, tps: 12.3, total: 36.1 },
+      content: String.raw`For a simply supported beam of length $L$ under a uniform load $w$, the maximum deflection happens at midspan:
+
+$$\delta_{max} = \frac{5 w L^4}{384 E I}$$
+
+where $E$ is Young's modulus and $I$ is the second moment of area. For a rectangular section $b \times h$:
+
+$$I = \frac{b h^3}{12}$$
+
+The bending moment along the beam is $M(x) = \frac{w x}{2}(L - x)$, peaking at $M_{max} = \frac{w L^2}{8}$, so the largest stress is
+
+$$\sigma_{max} = \frac{M_{max}\, c}{I}, \qquad c = \frac{h}{2}$$
+
+| Quantity | Formula |
+|---|---|
+| Max deflection | $\frac{5wL^4}{384EI}$ |
+| Max moment | $\frac{wL^2}{8}$ |
+| Support reactions | $\frac{wL}{2}$ |
+
+Click any formula to copy its LaTeX.` }] };
+  return [agentDemo, chatDemo, visDemo, mathDemo, ...filler];
 }
 
 if (DEMO) {
@@ -61,11 +83,12 @@ if (DEMO) {
     Agent.bg = { loaded: [{ name: 'gemma4-agent:26b', size: 19.2e9, size_vram: 3.1e9 }] };
     Agent.mcp = [{ name: 'github', status: 'connected' }, { name: 'playwright', status: 'connected' }];
     Agent.mcpAt = Date.now();
-    const pick = DEMO === 'chat' ? 'demochat' : DEMO === 'visuals' ? 'demovis' : 'demoagent';
+    const pick = DEMO === 'chat' ? 'demochat' : DEMO === 'visuals' ? 'demovis' : DEMO === 'math' ? 'demomath' : 'demoagent';
     if (pick === 'demoagent') { const c = state.chats.find(x => x.id === pick); state.streaming = { chatId: pick, msg: c.messages[1], agent: true }; }
     openChat(pick);
     if (DEMO === 'guide') openGuide('tour');
     if (DEMO === 'setup') openGuide('setup');
+    if (DEMO === 'models') openModels();
     $('#bannerSlot').innerHTML = `<div class="banner demo"><div class="grow"><b>Demo mode.</b> These are example sessions so you can see what Intern does. Nothing here is saved.</div><button class="btn" id="exitDemo">Exit demo</button></div>`;
     $('#exitDemo').onclick = () => { location.hash = ''; location.reload(); };
   }, 400));

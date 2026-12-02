@@ -20,6 +20,8 @@
     </div>
     <div class="chat-list" id="chatList"></div>
     <a class="support" href="https://www.patreon.com/cw/ThePotentialDropout" target="_blank" rel="noopener" id="supportBtn"><span class="heart">&#9829;</span><span><b>Support Intern</b><small>Free for noncommercial use. Keep it going on Patreon.</small></span></a>
+    <button class="side-btn mem-btn" id="openModels" title="See, compare and download models"></button>
+    <button class="side-btn mem-btn" id="openBook" title="Make a two-host audiobook about anything"></button>
     <button class="side-btn mem-btn" id="openMemory" title="Things Intern always remembers about you"></button>
     <div class="side-foot"><button class="side-btn" id="openSettings"></button><button class="icon-btn" id="openGuide" title="Guide: what Intern does and how to set it up"></button><button class="icon-btn" id="openFolder" title="Open chats folder"></button></div>
   </aside>
@@ -48,6 +50,11 @@
             <button class="tool-btn" id="attachBtn" title="Attach files: PDFs, images, text and code (or drag them in)"></button>
             <button class="tool-btn" id="attachFolderBtn" title="Attach a whole folder (every readable file inside it)"></button>
             <button class="tool-btn" id="phoneBtn" title="Send files from your phone (scan a QR code)"></button>
+            <button class="tool-btn" id="micBtn" title="Talk instead of typing (Ctrl+M)"></button>
+            <button class="tool-btn" id="voiceChatBtn" title="Voice chat: talk and hear answers read aloud"></button>
+            <button class="tool-btn" id="webBtn"></button>
+            <button class="tool-btn" id="imageBtn" title="Create an image from your description"></button>
+            <button class="tool-btn" id="profileBtn" title="Speed vs quality"></button>
             <button class="tool-btn" id="thinkBtn" title="Let the model think before answering" hidden></button>
             <button class="tool-btn" id="folderBtn" title="Workspace folder this chat's agent works in" hidden></button>
             <button class="tool-btn" id="permBtn" title="Permission mode (Shift+Tab to cycle)" hidden></button>
@@ -80,6 +87,19 @@
         <div class="range-row"><input type="range" id="temp" min="0" max="2" step="0.05"><output id="tempOut"></output></div>
         <div class="help">Lower is more focused, higher is more creative. Reset uses the model's default.</div>
       </div>
+      <div class="field"><label for="ctxSel">Context window (how much the AI can keep in mind)</label>
+        <select id="ctxSel"><option value="32768">32K tokens (fastest, about 25 pages)</option><option value="65536">64K tokens (about 50 pages)</option><option value="131072">128K tokens (about 100 pages)</option><option value="262144">256K tokens (gemma4's maximum, about 200 pages)</option></select>
+        <div class="help">Measured on this computer: gemma4 fits even at 256K (about 27 GB of RAM), but bigger windows take longer to read and leave less room for other models. Files and chats bigger than the window are still handled by searching, condensing and compacting.</div>
+      </div>
+      <div class="field"><label>Voice</label>
+        <div class="path-row"><select id="voiceSel"></select></div>
+        <div class="range-row" style="margin-top:8px"><span class="help" style="margin:0">Speed</span><input type="range" id="voiceRate" min="0.6" max="1.8" step="0.1"><output id="voiceRateOut"></output></div>
+        <div class="help" id="sttStatus">Answers are read with the voices installed in Windows, offline. Speech-to-text runs on a local model.</div>
+      </div>
+      <div class="field"><label>Image generation</label>
+        <div class="path" id="imgStatus">Checking…</div>
+        <div class="help">Runs Z-Image Turbo on this computer with stable-diffusion.cpp. Images are saved in Intern's <b>images</b> folder.</div>
+      </div>
       <div class="field"><label>Chat storage</label>
         <div class="path-row"><div class="path" id="folderPath">…</div><button class="btn" id="openFolder2">Open folder</button></div>
         <div class="help">Each chat is saved as its own .json file here.</div>
@@ -103,6 +123,32 @@
   <div class="modal guide-modal" role="dialog" aria-labelledby="guideTitle">
     <div class="modal-head"><h2 id="guideTitle">Intern guide</h2><div class="seg" id="guideTabs"><button data-tab="tour">What Intern does</button><button data-tab="setup">Set up your computer</button></div><button class="icon-btn" id="closeGuide"></button></div>
     <div class="guide-body" id="guideBody"></div>
+  </div>
+</div>
+<div class="overlay" id="modelsBox">
+  <div class="modal models-modal" role="dialog" aria-labelledby="modelsTitle">
+    <div class="modal-head"><h2 id="modelsTitle">Models</h2><button class="icon-btn" id="closeModels"></button></div>
+    <div class="modal-body" id="modelsBody"></div>
+  </div>
+</div>
+<div class="overlay" id="bookBox">
+  <div class="modal book-modal" role="dialog" aria-labelledby="bookTitle">
+    <div class="modal-head"><h2 id="bookTitle">Make an audiobook</h2><button class="icon-btn" id="closeBook"></button></div>
+    <div class="modal-body">
+      <p class="lead">Two hosts talk through any topic, like a podcast. Written by your local model and voiced on this computer.</p>
+      <div class="field"><label for="bookTopic">What's it about?</label>
+        <textarea id="bookTopic" placeholder="e.g. How bridges stay up, explained for curious beginners"></textarea>
+        <label class="check"><input type="checkbox" id="bookUseChat"> Use this chat and its files as the source material</label>
+        <label class="check"><input type="checkbox" id="bookWeb"> Research the topic on the web first</label></div>
+      <div class="field"><label>Length</label>
+        <div class="seg" id="bookLen"><button data-min="2">2 min</button><button data-min="5">5 min</button><button data-min="10">10 min</button><button data-min="15">15 min</button><button data-min="20">20 min</button></div>
+        <div class="help">Longer books take longer to make: roughly 1 to 2 minutes of work per minute of audio on this computer.</div></div>
+      <div class="field"><label for="bookStyle">Style</label><select id="bookStyle"></select></div>
+      <div class="field"><label>Hosts</label>
+        <div class="hosts"><div><input id="bookNameA" placeholder="Host 1"><select id="bookVoiceA"></select></div><div><input id="bookNameB" placeholder="Host 2"><select id="bookVoiceB"></select></div></div>
+        <div class="help">Pick different voices or accents so the hosts are easy to tell apart. <a href="#" id="bookPreview">Hear the voices</a></div></div>
+      <div class="modal-foot"><span></span><button class="btn primary" id="bookGo">Make audiobook</button></div>
+    </div>
   </div>
 </div>
 <div class="overlay" id="memoryBox">
@@ -142,6 +188,14 @@
 <script src="/agent.js"></script>
 <script src="/guide.js"></script>
 <script src="/memory.js"></script>
+<script src="/voice.js"></script>
+<script src="/imagegen.js"></script>
+<script src="/web.js"></script>
+<script src="/router.js"></script>
+<script src="/perf.js"></script>
+<script src="/math.js"></script>
+<script src="/models.js"></script>
+<script src="/audiobook.js"></script>
 <script src="/phone.js"></script>
 <script src="/demo.js"></script>
 </body>
