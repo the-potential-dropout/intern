@@ -422,8 +422,24 @@ kbd{font:12px "Cascadia Mono",Consolas,monospace;border:1px solid var(--border-s
 .visual-out{background:var(--surface);padding:0}
 .artifact-frame{display:block;width:100%;height:420px;border:0;background:#fff}
 .visual-out .chart-svg{display:block;width:100%;height:auto;max-height:520px;padding:8px 6px}
-.visual-out .diagram{padding:14px;display:grid;place-items:center;overflow:auto}
-.visual-out .diagram svg{max-width:100%;height:auto}
+.visual-out .diagram{padding:0;display:block;overflow:hidden}
+.visual-out .diagram>.diagram-out:not(.dz){padding:14px;display:grid;place-items:center}
+/* diagram viewer (zoom.js) */
+.dz{position:relative;overflow:hidden;height:300px;touch-action:none;user-select:none;outline:none}
+.dz.dz-pannable{cursor:grab}
+.dz.dragging{cursor:grabbing}
+.dz-stage{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.dz-stage svg{display:block;max-width:none!important}
+.dz-ctrl{position:absolute;right:10px;bottom:10px;display:flex;gap:2px;padding:3px;background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;box-shadow:var(--shadow);opacity:0;transition:opacity .15s}
+.dz:hover .dz-ctrl,.dz:focus-within .dz-ctrl,.dz.dz-full .dz-ctrl{opacity:1}
+.dz-ctrl button{min-width:30px;height:28px;display:grid;place-items:center;border-radius:7px;color:var(--muted)}
+.dz-ctrl button:hover{background:var(--hover);color:var(--text)}
+.dz-ctrl svg{width:16px;height:16px}
+.dz-ctrl .dz-pct{font-size:12px;padding:0 6px;font-variant-numeric:tabular-nums;min-width:48px}
+.dz-hint{position:absolute;left:12px;bottom:14px;font-size:11.5px;color:var(--faint);opacity:0;transition:opacity .15s;pointer-events:none}
+.dz:hover .dz-hint,.dz.dz-full .dz-hint{opacity:1}
+.dz.dz-full{position:fixed;inset:0;z-index:300;height:auto!important;background:var(--bg)}
+body.dz-open{overflow:hidden}
 .visual-out .svg-preview{margin:14px auto}
 .md-doc{padding:18px 22px;max-height:640px;overflow:auto}
 .diagram-missing{padding:14px;color:var(--muted);font-size:13.5px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}

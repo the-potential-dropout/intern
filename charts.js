@@ -157,7 +157,7 @@ async function hydrateDiagrams(root) {
     const src = box.closest('.code').querySelector('pre code').textContent;
     const out = box.querySelector('.diagram-out');
     if (st !== 'ready') { out.innerHTML = `<div class="diagram-missing">Diagram support isn't installed yet. <button class="btn small" data-act="install-mermaid">Install diagram support (about 3 MB)</button></div>`; continue; }
-    try { const { svg } = await window.mermaid.render('mmd' + (++mermaidSeq), src); out.innerHTML = svg; box.closest('.code').classList.add('rendered'); }
+    try { const { svg } = await window.mermaid.render('mmd' + (++mermaidSeq), src); out.innerHTML = svg; box.closest('.code').classList.add('rendered'); if (typeof makeZoomable === 'function') makeZoomable(out); }
     catch (e) { out.innerHTML = `<div class="diagram-missing">This diagram has a mistake: ${esc(String(e.message || e).split('\n')[0])}</div>`; }
   }
 }
