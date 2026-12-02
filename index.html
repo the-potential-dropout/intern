@@ -68,7 +68,7 @@
           </div>
         </div>
         <div class="suggestions" id="suggestions"></div>
-        <div class="disclaimer" id="disclaimer">Runs locally on your computer. Models can make mistakes. Free for noncommercial use · <a href="https://www.patreon.com/cw/ThePotentialDropout" target="_blank" rel="noopener">Support on Patreon</a></div>
+        <div class="disclaimer" id="disclaimer">Runs locally on your computer. Models can make mistakes; not professional advice. Free for noncommercial use · <a href="#" data-legal="TERMS.md">Terms</a> · <a href="#" data-legal="PRIVACY.md">Privacy</a> · <a href="https://www.patreon.com/cw/ThePotentialDropout" target="_blank" rel="noopener">Support on Patreon</a></div>
       </div>
     </div>
   </main>
@@ -113,11 +113,18 @@
         <div class="path-row"><div class="path" id="engineInfo">…</div><button class="btn" id="reloadAgent">Refresh models</button></div>
         <div class="help">Click Refresh after downloading new models in Ollama or LM Studio. <a href="#" id="openLogs">Open logs</a></div>
       </div>
+      <div class="field"><label>About &amp; legal</label><div id="aboutLegal"></div></div>
       <div class="modal-foot">
         <button class="btn danger" id="deleteAll">Delete all chats</button>
         <div style="display:flex;gap:8px"><button class="btn" id="resetTemp">Reset</button><button class="btn primary" id="saveSettings">Done</button></div>
       </div>
     </div>
+  </div>
+</div>
+<div class="overlay" id="legalBox">
+  <div class="modal models-modal" role="dialog" aria-labelledby="legalTitle">
+    <div class="modal-head"><h2 id="legalTitle">Legal</h2><div class="seg" id="legalTabs"></div><button class="icon-btn" id="closeLegal"></button></div>
+    <div class="modal-body" id="legalBody"></div>
   </div>
 </div>
 <div class="overlay" id="previewBox">
@@ -212,6 +219,7 @@
 <script src="/plugins.js"></script>
 <script src="/audiobook.js"></script>
 <script src="/phone.js"></script>
+<script src="/legal.js"></script>
 <script src="/demo.js"></script>
 </body>
 </html>

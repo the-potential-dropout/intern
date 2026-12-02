@@ -694,3 +694,16 @@ main.composer-full .attachments{grid-row:1}
 .mbench{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12.5px;margin:6px 0}
 .mbench span{padding:2px 8px;border-radius:7px;background:var(--hover)}
 .mbench .msrc{background:none;color:var(--faint);font-size:11.5px}
+/* legal */
+.terms-gate{z-index:400}
+.terms-modal{max-width:620px}
+.terms-points{margin:10px 0 12px 18px;line-height:1.55;font-size:14px}
+.terms-points li{margin:5px 0}
+.terms-links{font-size:13.5px}
+.terms-check{display:flex;gap:9px;align-items:flex-start;font-size:13.5px;margin:12px 0 4px;line-height:1.45}
+.terms-check input{margin-top:3px}
+#legalBox{z-index:450}
+.legal-doc{padding:4px 6px 18px;font-size:14px}
+.about-row{font-size:13.5px;margin:2px 0 6px}
+.about-links{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.ai-tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--hover);color:var(--muted);margin-right:6px;vertical-align:1px}

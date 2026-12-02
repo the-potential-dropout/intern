@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download Intern · your private AI workspace</title>
+<meta name="description" content="Intern: a private AI workspace and coding agent that runs on your own computer with local models. Free for noncommercial use.">
+<link rel="icon" href="logo.png">
+<style>
+  :root{--bg:#faf9f6;--surface:#fff;--text:#1f1f1c;--muted:#6b6a64;--border:#e6e3dc;--accent:#2f7a68;--accent-soft:rgba(47,122,104,.1);--warn:#9a6b12}
+  @media (prefers-color-scheme:dark){:root{--bg:#1d1d1b;--surface:#262624;--text:#ecebe6;--muted:#a3a29b;--border:#3a3935;--accent:#5cbfa5;--accent-soft:rgba(92,191,165,.12);--warn:#e2b45a}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif}
+  a{color:var(--accent)}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 22px}
+  header{display:flex;align-items:center;gap:12px;padding:22px 0}
+  header img{width:34px;height:34px;border-radius:8px}
+  header b{font-size:19px}
+  header nav{margin-left:auto;display:flex;gap:18px;font-size:14.5px}
+  header nav a{color:var(--muted);text-decoration:none}
+  header nav a:hover{color:var(--text)}
+  .hero{text-align:center;padding:46px 0 26px}
+  .hero h1{font:600 clamp(32px,5vw,50px)/1.1 Georgia,"Times New Roman",serif;margin:0 0 14px}
+  .hero p{color:var(--muted);font-size:18px;max-width:640px;margin:0 auto}
+  .cta{display:flex;justify-content:center;gap:12px;margin:28px 0 10px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:9px;padding:13px 22px;border-radius:12px;font-weight:600;text-decoration:none;border:1px solid var(--border);color:var(--text);background:var(--surface)}
+  .btn.primary{background:var(--accent);color:#fff;border-color:transparent}
+  @media (prefers-color-scheme:dark){.btn.primary{color:#10211c}}
+  .btn svg{width:18px;height:18px}
+  .small{font-size:13.5px;color:var(--muted)}
+  .shot{margin:30px auto 10px;border-radius:14px;border:1px solid var(--border);box-shadow:0 18px 50px rgba(0,0,0,.12);width:100%;display:block}
+  h2{font:600 28px/1.2 Georgia,serif;margin:56px 0 18px;text-align:center}
+  .os{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  @media (max-width:820px){.os{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:10px}
+  .card.mine{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .card h3{margin:0;font-size:19px;display:flex;align-items:center;gap:9px}
+  .card h3 svg{width:22px;height:22px}
+  .tag{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent);margin-left:auto}
+  .tag.soon{background:rgba(154,107,18,.12);color:var(--warn)}
+  .card ol,.card ul{margin:4px 0 0 18px;padding:0;font-size:14.5px}
+  .card .btn{justify-content:center;margin-top:auto}
+  .card .btn[aria-disabled]{opacity:.55;pointer-events:none}
+  code{font:13.5px Consolas,"Cascadia Mono",monospace;background:var(--accent-soft);padding:1px 6px;border-radius:6px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:820px){.grid2{grid-template-columns:1fr}}
+  .need li{margin:4px 0}
+  .feat{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media (max-width:820px){.feat{grid-template-columns:1fr}}
+  .feat div{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;font-size:14.5px}
+  .feat b{display:block;margin-bottom:4px}
+  .legal{margin:56px 0 0;padding:26px 0 40px;border-top:1px solid var(--border);font-size:13px;color:var(--muted)}
+  .legal p{margin:6px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="logo.png" alt="">
+    <b>Intern</b>
+    <nav><a href="#download">Download</a><a href="https://github.com/the-potential-dropout/intern">GitHub</a><a href="https://github.com/the-potential-dropout/intern/blob/main/TERMS.md">Terms</a><a href="https://www.patreon.com/cw/ThePotentialDropout">♥ Support</a></nav>
+  </header>
+
+  <section class="hero">
+    <h1>Your own private AI workspace</h1>
+    <p>Chat, files and a coding agent that does real work, in one window, running on <b>your</b> computer with models you choose. Nothing goes to the cloud.</p>
+    <div class="cta" id="cta">
+      <a class="btn primary" id="mainDl" href="https://github.com/the-potential-dropout/intern/releases/latest/download/Intern-Setup.exe">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v12M6 10l6 6 6-6M5 20h14"/></svg><span>Download for Windows</span></a>
+      <a class="btn" href="#download">Other systems</a>
+    </div>
+    <div class="small" id="osNote">Free for noncommercial use · Windows 10 and 11 · small installer, no admin rights</div>
+    <img class="shot" src="screenshots/agent.png" alt="Intern's agent mode with its plan, tool calls and session panel">
+  </section>
+
+  <h2 id="download">Download</h2>
+  <div class="os">
+    <div class="card" id="os-win">
+      <h3><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10.5 4.5v7H3zm0 13 7.5 1v-7H3zm8.5 1.1L21 21v-8.5h-9.5zm0-15.2V11.5H21V3z"/></svg>Windows<span class="tag">Available</span></h3>
+      <ol>
+        <li>Download <b>Intern-Setup.exe</b>.</li>
+        <li>Run it. If Windows SmartScreen says it doesn't recognize the app, click <b>More info → Run anyway</b>. The installer isn't code-signed yet.</li>
+        <li>Click <b>Install</b>. It installs for you only. No admin rights needed.</li>
+      </ol>
+      <a class="btn primary" href="https://github.com/the-potential-dropout/intern/releases/latest/download/Intern-Setup.exe">Download Intern-Setup.exe</a>
+      <span class="small">Or get the <a href="https://github.com/the-potential-dropout/intern/releases/latest/download/Intern.zip">portable .zip</a> (unzip, run Intern.exe). Uninstall anytime from Settings → Apps.</span>
+    </div>
+    <div class="card" id="os-mac">
+      <h3><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.9-.9-3.1-.8C6.8 7.3 5.3 8.2 4.5 9.6c-1.7 2.9-.4 7.3 1.2 9.6.8 1.1 1.7 2.4 2.9 2.4 1.2-.1 1.6-.8 3-.8s1.8.8 3.1.8c1.3 0 2.1-1.2 2.8-2.3.9-1.3 1.3-2.6 1.3-2.7-.1 0-2.4-.9-2.4-4M14.2 5.5c.6-.8 1.1-1.8 1-2.9-1 0-2.1.7-2.8 1.4-.6.7-1.1 1.8-1 2.8 1.1.1 2.2-.5 2.8-1.3"/></svg>macOS<span class="tag soon">Not yet</span></h3>
+      <p class="small">Intern currently relies on parts of Windows: its PDF reader and text recognition, Microsoft Edge for the app window, and the C# compiler built into Windows. A macOS version needs those replaced, and it isn't ready yet.</p>
+      <p class="small">Want it? <a href="https://github.com/the-potential-dropout/intern/releases">Watch releases on GitHub</a> or support development on <a href="https://www.patreon.com/cw/ThePotentialDropout">Patreon</a>.</p>
+      <a class="btn" aria-disabled="true">Coming later</a>
+    </div>
+    <div class="card" id="os-linux">
+      <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c-2 0-3 1.8-3 4 0 1.5.4 2.5-.6 4S5 14.5 5 17c0 2 1.5 4 7 4s7-2 7-4c0-2.5-2.4-4.5-3.4-6s-.6-2.5-.6-4c0-2.2-1-4-3-4z"/><circle cx="10.5" cy="7.5" r=".6" fill="currentColor"/><circle cx="13.5" cy="7.5" r=".6" fill="currentColor"/></svg>Linux<span class="tag soon">Not yet</span></h3>
+      <p class="small">Same reason as macOS: Intern's app shell is Windows-only today. A Linux build is on the list.</p>
+      <p class="small">Meanwhile, the models and agent engine Intern uses (Ollama and OpenCode) do run on Linux. <a href="https://github.com/the-potential-dropout/intern/releases">Watch releases</a> to hear when Intern does.</p>
+      <a class="btn" aria-disabled="true">Coming later</a>
+    </div>
+  </div>
+
+  <h2>What you'll need</h2>
+  <div class="grid2">
+    <div class="card need">
+      <h3>To run models</h3>
+      <ul>
+        <li><a href="https://ollama.com/download">Ollama</a> (free). Required. Intern's Models page then downloads models for you.</li>
+        <li><a href="https://opencode.ai">OpenCode</a> (free). Needed for Agent mode.</li>
+        <li><a href="https://lmstudio.ai/download">LM Studio</a>. Optional.</li>
+      </ul>
+    </div>
+    <div class="card need">
+      <h3>Your computer</h3>
+      <ul>
+        <li>Windows 10 or 11, 64-bit.</li>
+        <li>16 GB of RAM for small models. 32 GB for the strongest local models like gemma4:26b.</li>
+        <li>A graphics card helps but isn't required. Intern shows honestly what your computer can run.</li>
+        <li>5 to 30 GB of disk, depending on the models you choose.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>What it does</h2>
+  <div class="feat">
+    <div><b>Chat and agent</b>Claude Code-style agent that edits files and runs commands only in the folder you pick, with permission modes.</div>
+    <div><b>Files in, files out</b>PDFs, folders, images and phone uploads in. HTML, PDF, Excel, CSV and images out to Downloads.</div>
+    <div><b>Math, like Thetawise</b>Photo of math → editable LaTeX, full-screen editor, and a symbol picker you can search by shape.</div>
+    <div><b>Voice, images, audiobooks</b>Talk to it, make pictures on your GPU, and generate two-host audiobooks, all locally.</div>
+    <div><b>Web with sources</b>Searches when it helps and cites sources, with a guardrail against malicious pages.</div>
+    <div><b>Plugins</b>Sandboxed plugins and MCP connectors, with a contract written so you can vibe-code your own.</div>
+  </div>
+
+  <footer class="legal">
+    <p><b>Intern</b> © 2026 The Potential Dropout. Free for noncommercial use under the <a href="https://github.com/the-potential-dropout/intern/blob/main/LICENSE">PolyForm Noncommercial License 1.0.0</a>. Commercial use needs a license: <a href="mailto:thepotentialdropout@gmail.com">thepotentialdropout@gmail.com</a>.</p>
+    <p>AI output can be inaccurate and isn't professional advice. The agent can change files and run commands where you allow it, so keep backups. Intern is provided as is, without warranty. By downloading you agree to the <a href="https://github.com/the-potential-dropout/intern/blob/main/TERMS.md">Terms of Use</a>, and the <a href="https://github.com/the-potential-dropout/intern/blob/main/PRIVACY.md">Privacy notice</a> describes what data goes where (Intern has no telemetry).</p>
+    <p>Models, apps and services Intern works with have their own licenses. See <a href="https://github.com/the-potential-dropout/intern/blob/main/THIRD_PARTY_NOTICES.md">third-party notices</a>. Windows is a trademark of Microsoft; macOS is a trademark of Apple; Linux is a trademark of Linus Torvalds. Intern isn't affiliated with or endorsed by them, or by Google, Alibaba, Ollama or OpenCode.</p>
+    <p>This site has no cookies, analytics or trackers. It's hosted by GitHub Pages, which may log visits under <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</p>
+  </footer>
+</div>
+<script>
+  // Highlight the visitor's system and adjust the main button.
+  const ua = navigator.userAgent, os = /Windows/i.test(ua) ? 'win' : /Mac OS X|Macintosh/i.test(ua) ? 'mac' : /Linux|X11/i.test(ua) ? 'linux' : 'win';
+  document.getElementById('os-' + os).classList.add('mine');
+  if (os !== 'win') {
+    const b = document.getElementById('mainDl');
+    b.href = '#download'; b.querySelector('span').textContent = os === 'mac' ? 'macOS: coming later' : 'Linux: coming later';
+    document.getElementById('osNote').textContent = 'Intern runs on Windows 10 and 11 today. macOS and Linux versions are planned.';
+  }
+</script>
+</body>
+</html>

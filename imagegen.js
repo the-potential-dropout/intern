@@ -17,7 +17,7 @@ function parseImageSpec(code) {
 }
 function imageCard(code) {
   const spec = parseImageSpec(code), key = imgKey(spec);
-  return `<div class="imagegen" data-key="${key}" data-pending><div class="ig-out"><span class="spinner"></span></div><div class="ig-prompt">${esc(spec.prompt)}</div></div>`;
+  return `<div class="imagegen" data-key="${key}" data-pending><div class="ig-out"><span class="spinner"></span></div><div class="ig-prompt"><span class="ai-tag" title="Made by an AI model on this computer. Disclose this where required when sharing.">AI-generated</span>${esc(spec.prompt)}</div></div>`;
 }
 const msgOf = el => { const node = el.closest('.msg'), chat = current(); return node && chat ? { chat, m: chat.messages[+node.dataset.i] } : {}; };
 

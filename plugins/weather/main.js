@@ -25,10 +25,10 @@ async function weather(place) {
 intern.tool('get_weather', async ({ place }) => {
   const w = await weather(place);
   if (w.error) return w.error;
-  return `Weather for ${w.place} (source: Open-Meteo)\nNow: ${w.now}\n${w.days.join('\n')}`;
+  return `Weather for ${w.place} (Weather data by Open-Meteo.com, CC BY 4.0)\nNow: ${w.now}\n${w.days.join('\n')}`;
 });
 intern.command('weather', async (args) => {
   const w = await weather(args);
   if (w.error) return { reply: w.error };
-  return { reply: `**${w.place}**\n\nNow: ${w.now}\n\n| Day | Forecast |\n|---|---|\n${w.days.map(x => `| ${x.split(': ')[0]} | ${x.split(': ').slice(1).join(': ')} |`).join('\n')}\n\n<sub>Source: Open-Meteo</sub>` };
+  return { reply: `**${w.place}**\n\nNow: ${w.now}\n\n| Day | Forecast |\n|---|---|\n${w.days.map(x => `| ${x.split(': ')[0]} | ${x.split(': ').slice(1).join(': ')} |`).join('\n')}\n\n<sub>Weather data by [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0)</sub>` };
 });

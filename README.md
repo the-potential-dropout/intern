@@ -4,6 +4,8 @@
 
 Intern is a Windows desktop app that brings **chat**, **files** and an **agent that does real work on your computer** into one window, in the style of Claude Code and Codex. The intelligence is a model you run yourself: **gemma4**, **qwen3**, anything you download from **Ollama** or **LM Studio**, or a **model you trained yourself**. Nothing is sent to the cloud.
 
+> **⬇ [Download Intern for Windows](https://the-potential-dropout.github.io/intern/)** · one small installer, no admin rights needed. macOS and Linux versions are planned.
+>
 > **License:** free for personal, educational and other noncommercial use under the [PolyForm Noncommercial License 1.0.0](LICENSE).
 > **Commercial use requires a license.** Email **[thepotentialdropout@gmail.com](mailto:thepotentialdropout@gmail.com)** or visit **[thepotentialdropout.com](https://thepotentialdropout.com)**.
 
@@ -61,7 +63,11 @@ You don't need any accounts or API keys. Intern starts OpenCode (and LM Studio's
 
 ### 2. Get Intern
 
-Download `Intern.zip` from the [Releases page](../../releases), unzip it anywhere (for example `C:\Users\<you>\Intern`), and run **Intern.exe**.
+**Easiest:** go to the **[download page](https://the-potential-dropout.github.io/intern/)** and run **Intern-Setup.exe**. It installs the latest version for you only, in `%LOCALAPPDATA%\Programs\Intern`, and adds Start menu and Desktop shortcuts. It needs no admin rights, and you can uninstall it from Settings → Apps (your chats are kept unless you choose to remove them). The installer isn't code-signed yet, so Windows SmartScreen may ask you to click **More info → Run anyway**.
+
+**Portable:** download `Intern.zip` from the [Releases page](../../releases), unzip it anywhere (for example `C:\Users\<you>\Intern`), and run **Intern.exe**.
+
+**macOS and Linux:** not available yet. Intern currently relies on Windows' PDF and text-recognition APIs, Microsoft Edge and the built-in C# compiler.
 
 Or build it from source. The C# compiler that ships with Windows is enough, with no Visual Studio needed:
 
@@ -133,4 +139,13 @@ The source code is public. It is licensed under the [PolyForm Noncommercial Lice
 - ✅ **Free** for personal use, study, research, education, hobby projects, and use by charities and public institutions.
 - 💼 **Commercial use** (inside a company, in a paid product or service, or for any commercial advantage) **needs a commercial license.** Email **[thepotentialdropout@gmail.com](mailto:thepotentialdropout@gmail.com)** or visit **[thepotentialdropout.com](https://thepotentialdropout.com)**.
 
-Intern works with [Ollama](https://ollama.com), [LM Studio](https://lmstudio.ai) and [OpenCode](https://opencode.ai). They are separate projects with their own licenses and aren't affiliated with Intern.
+Intern works with [Ollama](https://ollama.com), [LM Studio](https://lmstudio.ai) and [OpenCode](https://opencode.ai). They are separate projects with their own licenses and aren't affiliated with Intern. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for every component, model and service, and their licenses.
+
+## Terms, privacy and disclaimer
+
+- **[Terms of Use & disclaimer](TERMS.md)**: AI output can be wrong and isn't professional advice. The agent acts on your files only where and as far as you allow. Plugins and connectors are third-party code. Disclose AI-generated images and voices where required. Intern is provided as is, with no warranty, and liability is limited.
+- **[Privacy notice](PRIVACY.md)**: no accounts, analytics or telemetry. The notice lists exactly what leaves your computer and when (web search, downloads, plugins, connectors).
+- **[Third-party notices](THIRD_PARTY_NOTICES.md)**: the licenses of the models, apps and services Intern works with.
+- **[Security policy](SECURITY.md)**: how to report a vulnerability privately.
+
+Intern asks you to accept the Terms and Privacy notice on first run, and again if they change. They're always available in **Settings → About & legal**.

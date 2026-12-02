@@ -957,6 +957,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   loadMemory();
   await loadModels();
   pollAgent();
+  if (typeof ensureTerms === 'function') await ensureTerms();
   if (!localStorage.getItem('guideSeen')) openGuide('tour');
   else if (!state.ollama.length && !state.lms.length) openGuide('setup');
   const ping = () => fetch('/__ping').catch(() => {});

@@ -157,6 +157,13 @@ function autoDecision(chat, p) {
 }
 async function setPermMode(mode) {
   const chat = current(); if (!chat) return;
+  if (mode === 'bypass' && !localStorage.getItem('bypassOk') &&
+      !confirm(`Bypass permissions lets the agent create, change and delete files and run commands in this chat's folder without asking you first.
+
+Use it only in folders you can afford to lose, and keep backups. Commands after reading the web still ask. You are responsible for what the agent does (see the Terms of Use).
+
+Turn on Bypass?`)) return;
+  if (mode === 'bypass') localStorage.setItem('bypassOk', '1');
   chat.permMode = mode; settings.permMode = mode; saveSettings();
   if (chat.sessionId && chat.sessionAgent !== agentKindOf(chat)) {
     try { await api('POST', `/oc/session/${chat.sessionId}/agent`, { agent: agentKindOf(chat) }); chat.sessionAgent = agentKindOf(chat); } catch {}
