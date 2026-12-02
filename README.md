@@ -1,0 +1,124 @@
+# Intern
+
+**by [The Potential Dropout](https://thepotentialdropout.com)** · your own private AI workspace and coding agent, running on your own computer · [♥ Support on Patreon](https://www.patreon.com/cw/ThePotentialDropout)
+
+Intern is a Windows desktop app that brings **chat**, **files** and an **agent that does real work on your computer** into one window, in the style of Claude Code and Codex. The intelligence is a model you run yourself: **gemma4**, **qwen3**, anything you download from **Ollama** or **LM Studio**, or a **model you trained yourself**. Nothing is sent to the cloud.
+
+> **License:** free for personal, educational and other noncommercial use under the [PolyForm Noncommercial License 1.0.0](LICENSE).
+> **Commercial use requires a license.** Email **[thepotentialdropout@gmail.com](mailto:thepotentialdropout@gmail.com)** or visit **[thepotentialdropout.com](https://thepotentialdropout.com)**.
+
+- 💬 **Chat mode.** A clean ChatGPT/Claude-style chat with streaming answers, a thinking view, editing, regenerating and search across your chats.
+- 🤖 **Agent mode.** [OpenCode](https://opencode.ai) runs in the background as the agent engine, wired to your local models. Each chat has its own **workspace folder**: the agent reads and edits files, runs commands, plans, and starts **subagents** there, and **nothing outside that folder**.
+- 🔐 **Permission modes, like Claude Code** (Shift+Tab to cycle): **Ask** (approve each edit and command: Allow once / Always allow / Deny), **Accept edits**, **Auto**, **Plan** (read-only) and **Bypass**. In every mode, anything aimed outside the chat's folder is refused.
+- 📊 **See everything it does.** Live elapsed time, a thinking animation, every tool call with its input and result, the agent's **plan checklist**, and a **session panel** showing what's **running in the background**, **context window fill**, **subagents**, **output files**, **connectors** (Ollama, LM Studio, OpenCode, MCP servers) and the **environment**.
+- 📄 **PDFs and files in, as many as you like.** Drag in PDFs, images, Markdown, text or code, attach a **whole folder**, or **send files from your phone** by scanning a QR code (it works over your Wi‑Fi with a one-time link). For PDFs, Intern extracts the text (with Windows' built-in text recognition, so scans work too) **and** renders every page as an image, so a vision model like gemma4 sees charts, tables and layouts.
+- 🧩 **Files bigger than the model's memory.** Intern splits them into parts that fit, condenses each part into notes (steered by your question), then merges the notes, repeating until the whole document fits. The model ends up understanding the entire file.
+- 📥 **Files out, straight to Downloads.** The model can hand you real files: **HTML**, **PDF**, **Markdown**, **CSV**, **Excel .xlsx** (opens in **Google Sheets** too) and images (**SVG** or **PNG**). Every table has CSV/Excel buttons, every answer can be saved as PDF or `.md`, and saved files open in File Explorer automatically.
+- 📈 **Live apps, charts and diagrams in the chat.** HTML answers run as **working apps** right in the conversation (sandboxed), with an **App / Code** toggle, Copy and Download. Charts are drawn by Intern: **bar, line, area, pie, donut, funnel, pyramid, radar (spider), sankey, scatter and gauge**. With the optional Mermaid add-on (one click in the app), you also get **flowcharts, mind maps, sequence, timeline, Gantt, ER, state, quadrant and journey diagrams**. Click any image to open it in a zoom window.
+- 🔌 **Any model, now and later.** Models you download later show up automatically. Agent-capable Ollama models get a 32K-token memory window automatically, with no extra disk space.
+- 🔒 **Private.** Chats are plain `.json` files in Intern's `chats` folder (one click opens it). The agent engine is set to local models only.
+
+## Screenshots
+
+![Agent mode: plan, tool calls, permission prompt and the session panel](docs/screenshots/agent.png)
+
+| | |
+|---|---|
+| ![Chat mode with a condensed 48-page PDF and a downloadable spreadsheet](docs/screenshots/chat.png)<br>**Chat mode.** A 48-page PDF condensed in 4 parts, answered with a table and a downloadable CSV/Excel file. | ![The in-app guide](docs/screenshots/guide.png)<br>**Built-in guide.** A short tour of what Intern does. |
+| ![Setup checklist with live status and download links](docs/screenshots/setup.png)<br>**Setup checklist** with live status and direct download links. | ![Charts and a live HTML app in the chat](docs/screenshots/visuals.png)<br>**Charts, diagrams and live apps.** Funnel, sankey, radar, pyramid and more, plus HTML apps that run right in the chat. |
+
+| ![The Paper theme](docs/screenshots/paper.png)<br>**Paper theme.** One of four looks: System, Light, Dark and Paper. | |
+
+<sub>Screenshots use the built-in demo mode, with made-up example data.</sub>
+
+---
+
+## Install
+
+### 1. Install what Intern runs on
+
+| What | Why | Get it |
+|---|---|---|
+| **Ollama** | Runs the models | [ollama.com/download](https://ollama.com/download) |
+| **A model** | The "brain" | In a terminal: `ollama pull qwen3:4b` (8 GB RAM), `ollama pull qwen3:8b` (16 GB), `ollama pull gemma4:26b` (32 GB, also reads images and PDFs). Browse more at [ollama.com/search](https://ollama.com/search). For agent mode, pick a model tagged **tools**. |
+| **OpenCode** | The agent engine (agent mode) | `winget install Anomaly.OpenCode`, or see [opencode.ai](https://opencode.ai) |
+| **LM Studio** *(optional)* | Another way to get and run models | [lmstudio.ai/download](https://lmstudio.ai/download) |
+| **Microsoft Edge** | Intern's window and PDF maker | Already on Windows 10/11 ([download](https://www.microsoft.com/edge/download)) |
+
+You don't need any accounts or API keys. Intern starts OpenCode (and LM Studio's local server) for you and points them at your local models.
+
+### 2. Get Intern
+
+Download `Intern.zip` from the [Releases page](../../releases), unzip it anywhere (for example `C:\Users\<you>\Intern`), and run **Intern.exe**.
+
+Or build it from source. The C# compiler that ships with Windows is enough, with no Visual Studio needed:
+
+```powershell
+git clone https://github.com/the-potential-dropout/intern
+cd intern
+powershell -ExecutionPolicy Bypass -File build.ps1
+.\Intern.exe
+```
+
+### 3. Pin it
+
+Right-click **Intern.exe** → **Show more options** → **Pin to taskbar** (and **Send to → Desktop (create shortcut)**).
+
+The first time you open Intern, the **guide** explains everything and checks your setup. Open it again anytime with the **?** button in the sidebar.
+
+## Demo mode
+
+Want to see everything before setting anything up? Open the guide and click **See a live demo**, or go to `http://localhost:47821/#demo` while Intern is running. It loads example sessions (an agent fixing a bug, a chat about a long PDF). Nothing is saved.
+
+## How it works
+
+```
+ You ──► Intern window (Edge app window)
+           │
+           ▼
+         Intern.exe  (local server on 127.0.0.1:47821)
+           ├── chats\*.json            your conversations
+           ├── PDF reader              Windows.Data.Pdf + Windows OCR  ──► page text + page images
+           ├── PDF maker               Edge headless print-to-PDF
+           ├── OpenCode (headless) ──► agent: files, commands, plan, subagents, MCP
+           │       │
+           ▼       ▼
+         Ollama  /  LM Studio  ──► your local models (gemma4, qwen3, your own…)
+```
+
+- **One process, no installs.** `Intern.exe` is a small C# program built with the compiler that comes with Windows. It serves the app, starts **OpenCode** with a config generated from your installed models (local only, sharing disabled, free cloud models turned off), and passes OpenCode's API through to the window. OpenCode's password stays inside Intern.exe.
+- **Chat mode** talks straight to Ollama (or to LM Studio through Intern). Ollama chats run on the same 32K "-agent" copy of the model as agent mode, so the model only loads once.
+- **Big files:** text and page images go in whole when they fit. If not, they're split into parts of about 40% of the model's memory, each part is condensed into notes focused on your question, and the notes are merged level by level until they fit.
+- **Security:** Intern's app and API only listen on `localhost` and only answer its own window, so other websites can't read your chats or drive the agent. HTML previews run in a sandbox. Phone upload is a separate, upload-only server on port 47823, reachable from your Wi‑Fi only with the secret one-time link from the QR code (valid for 30 minutes).
+- **Diagrams:** charts are drawn by Intern itself. Mermaid diagrams use the open-source [Mermaid](https://mermaid.js.org) library (MIT), which Intern downloads into its `vendor` folder only when you click **Install diagram support**.
+
+## Using your own models
+
+- **Ollama:** `ollama pull <model>`, then **Refresh models** in Intern's model menu.
+- **LM Studio:** download a model in the Discover tab, then refresh.
+- **A model you trained or fine-tuned:** export it to **GGUF**, then either load it in LM Studio, or create a `Modelfile` with `FROM ./my-model.gguf` and run `ollama create my-model -f Modelfile`. It shows up in Intern like any other model, and in agent mode too if it supports tool calling.
+
+## Tips
+
+- **Speed** depends on your hardware. On a laptop with a 4 GB GPU, a 26B model runs mostly from system RAM: the first agent step (reading the agent's instructions) can take a few minutes, and later steps are much faster. Smaller models like `qwen3:4b` are far quicker.
+- Close heavy apps if a big model stalls while loading. It needs the free RAM.
+- Logs: **Settings → Agent engine → Open logs**.
+
+## Support Intern ♥
+
+Intern is free and independently made. If it helps you, please support it on **[Patreon](https://www.patreon.com/cw/ThePotentialDropout)**. It keeps Intern free and funds new features. There's also a **Support** button in the app's sidebar.
+
+## Contributing
+
+Issues and pull requests are welcome. By contributing, you agree that The Potential Dropout may distribute your contribution under this project's license and under commercial licenses.
+
+## License
+
+Copyright © 2026 [The Potential Dropout](https://thepotentialdropout.com).
+
+The source code is public. It is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE).
+
+- ✅ **Free** for personal use, study, research, education, hobby projects, and use by charities and public institutions.
+- 💼 **Commercial use** (inside a company, in a paid product or service, or for any commercial advantage) **needs a commercial license.** Email **[thepotentialdropout@gmail.com](mailto:thepotentialdropout@gmail.com)** or visit **[thepotentialdropout.com](https://thepotentialdropout.com)**.
+
+Intern works with [Ollama](https://ollama.com), [LM Studio](https://lmstudio.ai) and [OpenCode](https://opencode.ai). They are separate projects with their own licenses and aren't affiliated with Intern.

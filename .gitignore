@@ -1,0 +1,22 @@
+# Your data never goes in the repo
+chats/
+logs/
+profile/
+*.json.tmp
+
+# Build output (rebuild with build.ps1, or download from Releases)
+*.exe
+*.pdb
+dist/
+
+# OS / editor
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+.env
+.env.*
+
+# Optional diagram library, downloaded by the app when you click Install
+vendor/
