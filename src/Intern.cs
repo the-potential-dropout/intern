@@ -18,7 +18,7 @@ static partial class OllamaChat
 
     static readonly Dictionary<string, string> Types = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
         {".html", "text/html; charset=utf-8"}, {".ico", "image/x-icon"}, {".js", "text/javascript; charset=utf-8"},
-        {".css", "text/css; charset=utf-8"}, {".svg", "image/svg+xml"}, {".png", "image/png"}
+        {".css", "text/css; charset=utf-8"}, {".md", "text/markdown; charset=utf-8"}, {".svg", "image/svg+xml"}, {".png", "image/png"}
     };
 
     [STAThread]
@@ -76,6 +76,7 @@ static partial class OllamaChat
         if (path == "/api/storage" || path == "/api/image/install") { StorageApi(ctx, path); return; }
         if (path.StartsWith("/api/image/")) { ImageApi(ctx, path); return; }
         if (path.StartsWith("/api/web/")) { WebApi(ctx, path); return; }
+        if (path.StartsWith("/api/plugins") || path == "/api/connectors") { PluginApi(ctx, path); return; }
         if (path.StartsWith("/api/audiobook/")) { BookApi(ctx, path); return; }
         if (path == "/api/memory") {
             // Always-true facts about the user, used in every chat. Kept in memory.json next to the app.

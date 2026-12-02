@@ -1,5 +1,5 @@
 'use strict';
-/* Intern demo mode: open http://localhost:47821/#demo (or #demo=agent, #demo=chat, #demo=guide, #demo=setup).
+/* Intern demo mode: open http://localhost:47821/#demo (or #demo=agent, chat, visuals, math, editor, modelmenu, models, plugins, guide, setup).
    Loads made-up example sessions so you can see everything Intern does. Nothing is saved. */
 const DEMO = (location.hash.match(/#demo(?:=(\w+))?/) || [])[0] ? (location.hash.match(/#demo=(\w+)/) || [, 'agent'])[1] : null;
 
@@ -83,12 +83,25 @@ if (DEMO) {
     Agent.bg = { loaded: [{ name: 'gemma4-agent:26b', size: 19.2e9, size_vram: 3.1e9 }] };
     Agent.mcp = [{ name: 'github', status: 'connected' }, { name: 'playwright', status: 'connected' }];
     Agent.mcpAt = Date.now();
-    const pick = DEMO === 'chat' ? 'demochat' : DEMO === 'visuals' ? 'demovis' : DEMO === 'math' ? 'demomath' : 'demoagent';
+    const pick = DEMO === 'chat' ? 'demochat' : DEMO === 'visuals' ? 'demovis' : (DEMO === 'math' || DEMO === 'editor' || DEMO === 'modelmenu') ? 'demomath' : 'demoagent';
     if (pick === 'demoagent') { const c = state.chats.find(x => x.id === pick); state.streaming = { chatId: pick, msg: c.messages[1], agent: true }; }
     openChat(pick);
     if (DEMO === 'guide') openGuide('tour');
     if (DEMO === 'setup') openGuide('setup');
     if (DEMO === 'models') openModels();
+    if (DEMO === 'plugins') openConnectors();
+    if (DEMO === 'modelmenu') { settings.chatModel = 'ollama:gemma4:26b'; updateChrome(); setTimeout(() => { closeMenus(); $('#modelBtn').click(); }, 2500); }
+    if (DEMO === 'editor') {   // full-screen math editor with the symbol picker open
+      input.value = String.raw`Check my work:
+
+$$\int_0^{\pi} \sin^2 x \, dx = \frac{\pi}{2}$$
+
+$$\lambda^2 - 4\lambda + 3 = 0 \implies \lambda \in \{1, 3\}$$
+
+`;
+      setComposerFull(true); input.setSelectionRange(input.value.length, input.value.length);
+      setTimeout(() => openSymPicker('squiggly line'), 300);
+    }
     $('#bannerSlot').innerHTML = `<div class="banner demo"><div class="grow"><b>Demo mode.</b> These are example sessions so you can see what Intern does. Nothing here is saved.</div><button class="btn" id="exitDemo">Exit demo</button></div>`;
     $('#exitDemo').onclick = () => { location.hash = ''; location.reload(); };
   }, 400));

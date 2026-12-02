@@ -50,6 +50,7 @@ function renderWebSteps(m) {
   if (!m.web || !m.web.length) return '';
   const src = n => (m.sources || []).find(s => s.n === n);
   return m.web.map(st => {
+    if (st.kind === 'plugin') return `<details class="websteps"${st.failed ? ' open' : ''}><summary>${I.plug}<span>Used ${esc(st.q)}</span><span class="spacer"></span><span class="count">${st.failed ? 'failed' : 'done'}</span>${I.chev}</summary>${st.result ? `<pre class="plugin-result">${esc(st.result)}</pre>` : ''}</details>`;
     const label = st.kind === 'search' ? `Searched the web for “${esc(st.q)}”` : `Read ${esc(st.title || st.url)}`;
     const list = st.sources.map(n => { const s = src(n); return s ? `<li><a href="${esc(s.url)}" target="_blank" rel="noopener"><span class="num">${n}</span>${esc(s.title)}<span class="host">${esc(hostOf(s.url))}</span></a></li>` : ''; }).join('');
     return `<details class="websteps"${st.failed ? ' open' : ''}><summary>${I.globe}<span>${label}</span><span class="spacer"></span><span class="count">${st.failed ? 'failed' : st.sources.length + ' source' + (st.sources.length === 1 ? '' : 's')}</span>${I.chev}</summary>${list ? `<ol class="srcs">${list}</ol>` : ''}</details>`;

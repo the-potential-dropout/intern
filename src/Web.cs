@@ -1,4 +1,4 @@
-// Copyright (c) 2026 The Potential Dropout. Licensed under the PolyForm Noncommercial License 1.0.0 (see LICENSE).
+﻿// Copyright (c) 2026 The Potential Dropout. Licensed under the PolyForm Noncommercial License 1.0.0 (see LICENSE).
 // Web page reader for chat mode: fetches a public web page and returns its readable text.
 // Refuses addresses on this computer or the local network, so a web page can't make the AI reach private devices.
 using System;
@@ -53,9 +53,9 @@ static partial class OllamaChat
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             var r = (HttpWebRequest)WebRequest.Create(u);
             r.AllowAutoRedirect = false; r.Timeout = 20000; r.ReadWriteTimeout = 20000;
-            r.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Intern/0.3 (+https://github.com/the-potential-dropout/intern)";
+            r.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Intern/0.4 (+https://github.com/the-potential-dropout/intern)";
             r.Accept = "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5";
-            r.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
+            r.AutomaticDecompression = DecompressionMethods.GZip;
             HttpWebResponse resp;
             try { resp = (HttpWebResponse)r.GetResponse(); } catch (WebException we) { resp = we.Response as HttpWebResponse; if (resp == null) throw new Exception("Couldn't reach the page: " + we.Message); }
             using (resp) {
@@ -85,7 +85,7 @@ static partial class OllamaChat
         html = Regex.Replace(html, @"<h([1-6])[^>]*>", m => "\n" + new string('#', int.Parse(m.Groups[1].Value)) + " ", RegexOptions.IgnoreCase);
         html = Regex.Replace(html, @"<[^>]+>", " ");
         html = WebUtility.HtmlDecode(html);
-        html = Regex.Replace(html, @"[ \t ]+", " ");
+        html = Regex.Replace(html, @"[ \tÂ ]+", " ");
         html = Regex.Replace(html, @"\s*\n\s*", "\n");
         html = Regex.Replace(html, @"\n{3,}", "\n\n").Trim();
         return html.Length > 60000 ? html.Substring(0, 60000) : html;

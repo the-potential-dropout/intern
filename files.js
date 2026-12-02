@@ -9,7 +9,7 @@ function clearAttachments() { state.attachments = []; renderAttachments(); }
 function renderAttachments() {
   $('#attachments').innerHTML = state.attachments.map((a, i) => {
     const x = `<button class="x" data-i="${i}" title="Remove">${I.x}</button>`;
-    if (a.kind === 'image') return `<div class="att"><img src="data:image/*;base64,${a.data}" alt="">${x}</div>`;
+    if (a.kind === 'image') return `<div class="att att-img"><img src="data:image/*;base64,${a.data}" alt="">${x}${a.status === 'ready' ? `<button class="att-ocr" data-ocr="${i}" title="Turn the math in this picture (handwritten or typed) into editable LaTeX">${a.ocr ? '<span class="spinner"></span>' : 'To LaTeX'}</button>` : ''}</div>`;
     if (a.kind === 'folder') {
       const ready = a.files.filter(f => f.status === 'ready').length, reading = a.files.some(f => f.status === 'reading');
       const meta = (reading ? `Reading ${ready} of ${a.files.length} files…` : `${a.files.length} files · ${fmtTokens(a)}`) + (a.skipped ? ` · ${a.skipped} skipped` : '');
@@ -24,7 +24,7 @@ function fmtTokens(a) {
   const t = a.kind === 'folder' ? a.files.reduce((s, f) => s + (f.kind === 'image' ? IMG_TOKENS : estTokens(docText(f) || '')), 0) : estTokens(a.kind === 'pdf' ? (a.pages || []).map(p => p.text).join('\n') : a.text);
   return t > 1000 ? `~${Math.round(t / 1000)}K tokens` : `~${t} tokens`;
 }
-$('#attachments').onclick = e => { const b = e.target.closest('.x'); if (b) { state.attachments.splice(+b.dataset.i, 1); renderAttachments(); return; } const im = e.target.closest('.att img'); if (im) openLightbox(im.src); };
+$('#attachments').onclick = e => { const o = e.target.closest('.att-ocr'); if (o) { imageToLatex(+o.dataset.ocr); return; } const b = e.target.closest('.x'); if (b) { state.attachments.splice(+b.dataset.i, 1); renderAttachments(); return; } const im = e.target.closest('.att img'); if (im) openLightbox(im.src); };
 $('#attachBtn').onclick = () => $('#fileInput').click();
 $('#attachFolderBtn').onclick = () => $('#folderInput').click();
 $('#folderInput').onchange = e => { addFolder(e.target.files); e.target.value = ''; };

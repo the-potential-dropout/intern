@@ -14,7 +14,12 @@ const TEX_OPS = {
   langle: '⟨', rangle: '⟩', lfloor: '⌊', rfloor: '⌋', lceil: '⌈', rceil: '⌉', vert: '|', Vert: '‖', lbrace: '{', rbrace: '}', '{': '{', '}': '}', '|': '‖',
   colon: ':', therefore: '∴', because: '∵',
 };
-const TEX_BIG = { sum: '∑', prod: '∏', coprod: '∐', int: '∫', iint: '∬', iiint: '∭', oint: '∮', bigcup: '⋃', bigcap: '⋂', bigoplus: '⨁', bigotimes: '⨂' };
+const TEX_BIG = { sum: '∑', prod: '∏', coprod: '∐', int: '∫', iint: '∬', iiint: '∭', oint: '∮', bigcup: '⋃', bigcap: '⋂', bigoplus: '⨁', bigotimes: '⨂', bigvee: '⋁', bigwedge: '⋀', bigsqcup: '⨆', bigodot: '⨀', biguplus: '⨄' };
+// More amssymb symbols, so everything the symbol picker (symbols.js) offers renders here too.
+Object.assign(TEX_SYMBOLS, { square: '□', Box: '□', blacksquare: '∎', triangle: '△', lozenge: '◊', ddagger: '‡', checkmark: '✓', sharp: '♯', flat: '♭', natural: '♮', wp: '℘', complement: '∁', beth: 'ℶ', gimel: 'ℷ', imath: 'ı', jmath: 'ȷ', mho: '℧', eth: 'ð', measuredangle: '∡', sphericalangle: '∢', clubsuit: '♣', diamondsuit: '♢', heartsuit: '♡', spadesuit: '♠', S: '§', P: '¶', copyright: '©', pounds: '£', bigstar: '★', varkappa: 'ϰ', digamma: 'ϝ', backprime: '‵', circledR: '®', Finv: 'Ⅎ', Game: '⅁' });
+Object.assign(TEX_OPS, { coloneqq: '≔', eqqcolon: '≕', subsetneq: '⊊', supsetneq: '⊋', nsubseteq: '⊈', nsupseteq: '⊉', sqsubseteq: '⊑', sqsupseteq: '⊒', owns: '∋', nmid: '∤', nparallel: '∦', nsim: '≁', ncong: '≇', nleq: '≰', ngeq: '≱', nless: '≮', ngtr: '≯', lesssim: '≲', gtrsim: '≳', leqslant: '⩽', geqslant: '⩾', asymp: '≍', doteq: '≐', triangleq: '≜', approxeq: '≊', backsim: '∽', preceq: '⪯', succeq: '⪰', vdash: '⊢', dashv: '⊣', models: '⊨', vDash: '⊨', Vdash: '⊩', bowtie: '⋈', lhd: '⊲', rhd: '⊳', unlhd: '⊴', unrhd: '⊵',
+  updownarrow: '↕', Uparrow: '⇑', Downarrow: '⇓', Updownarrow: '⇕', nearrow: '↗', searrow: '↘', swarrow: '↙', nwarrow: '↖', hookrightarrow: '↪', hookleftarrow: '↩', rightleftharpoons: '⇌', leftrightharpoons: '⇋', rightharpoonup: '⇀', leftharpoonup: '↼', rightleftarrows: '⇄', leftrightarrows: '⇆', longleftrightarrow: '⟷', Longrightarrow: '⟹', Longleftarrow: '⟸', Longleftrightarrow: '⟺', longmapsto: '⟼', leadsto: '⇝', twoheadrightarrow: '↠', curvearrowright: '↷', circlearrowleft: '↺', circlearrowright: '↻', nrightarrow: '↛', nRightarrow: '⇏',
+  uplus: '⊎', sqcup: '⊔', sqcap: '⊓', amalg: '⨿', ominus: '⊖', oslash: '⊘', diamond: '⋄', bigcirc: '◯', triangleleft: '◁', triangleright: '▷', dotplus: '∔', ltimes: '⋉', rtimes: '⋊', wr: '≀', intercal: '⊺', barwedge: '⊼', veebar: '⊻', divideontimes: '⋇', smallsetminus: '∖', Join: '⨝', lvert: '|', rvert: '|', lVert: '‖', rVert: '‖', ulcorner: '⌜', urcorner: '⌝', llbracket: '⟦', rrbracket: '⟧' });
 const TEX_FUNCS = ['sin', 'cos', 'tan', 'cot', 'sec', 'csc', 'arcsin', 'arccos', 'arctan', 'sinh', 'cosh', 'tanh', 'log', 'ln', 'lg', 'exp', 'det', 'dim', 'ker', 'deg', 'arg', 'gcd', 'max', 'min', 'sup', 'inf', 'lim', 'limsup', 'liminf', 'Pr', 'mod'];
 const TEX_ACCENTS = { hat: '^', widehat: '^', bar: '¯', overline: '¯', vec: '→', overrightarrow: '→', dot: '˙', ddot: '¨', tilde: '~', widetilde: '~', check: 'ˇ', breve: '˘', acute: '´', grave: '`' };
 const TEX_SPACES = { ',': '0.17em', ':': '0.22em', ';': '0.28em', ' ': '0.25em', quad: '1em', qquad: '2em', '!': '-0.17em', enspace: '0.5em' };
@@ -26,11 +31,11 @@ function texTokens(src) {
     const c = src[i];
     if (c === '\\') {
       const m = src.slice(i + 1).match(/^([A-Za-z]+|.)/); if (!m) { i++; continue; }
-      t.push({ k: 'cmd', v: m[1] }); i += 1 + m[1].length;
+      const s0 = i; i += 1 + m[1].length; t.push({ k: 'cmd', v: m[1], s: s0, e: i });
       if (/^[A-Za-z]/.test(m[1])) while (src[i] === ' ') i++;
     } else if (/\s/.test(c)) i++;
-    else if (/[0-9.]/.test(c)) { const m = src.slice(i).match(/^[0-9]*\.?[0-9]+|^[0-9]+/); const v = m ? m[0] : c; t.push({ k: 'num', v }); i += v.length; }
-    else { t.push({ k: 'ch', v: c }); i++; }
+    else if (/[0-9.]/.test(c)) { const m = src.slice(i).match(/^[0-9]*\.?[0-9]+|^[0-9]+/); const v = m ? m[0] : c; t.push({ k: 'num', v, s: i, e: i + v.length }); i += v.length; }
+    else { t.push({ k: 'ch', v: c, s: i, e: i + 1 }); i++; }
   }
   return t;
 }
@@ -43,11 +48,11 @@ function tex2mml(tex, display) {
     if (t.k === 'ch' && t.v === '{') { p++; const r = seq('}'); p++; return `<mrow>${r}</mrow>`; }
     return atom();
   };
-  const rawGroup = () => {   // text inside {...} as-is
+  const rawGroup = () => {   // text inside {...} exactly as written (spaces included)
     const t = peek(); if (!t || t.v !== '{') { const x = next(); return x ? x.v : ''; }
-    p++; let depth = 1, s = '';
-    while (p < toks.length) { const x = next(); if (x.v === '{' && x.k === 'ch') depth++; if (x.v === '}' && x.k === 'ch' && --depth === 0) break; s += x.k === 'cmd' ? (/^[A-Za-z]/.test(x.v) ? '\\' + x.v + ' ' : x.v) : x.v; }
-    return s;
+    p++; let depth = 1, end = t.e;
+    while (p < toks.length) { const x = next(); if (x.v === '{' && x.k === 'ch') depth++; if (x.v === '}' && x.k === 'ch' && --depth === 0) { end = x.s; break; } end = x.e; }
+    return tex.slice(t.e, end);
   };
   const optArg = () => { if (peek() && peek().v === '[') { p++; const r = seq(']'); p++; return `<mrow>${r}</mrow>`; } return null; };
   const delim = () => { const t = next(); if (!t) return ''; if (t.k === 'cmd') return TEX_OPS[t.v] || (t.v === '.' ? '' : t.v); return t.v === '.' ? '' : t.v; };
@@ -107,17 +112,22 @@ function tex2mml(tex, display) {
   function scripted() {
     const t = peek();
     const big = t && t.k === 'cmd' && (TEX_BIG[t.v] || t.v === 'lim' || t.v === 'max' || t.v === 'min' || t.v === 'sup' || t.v === 'inf');
+    // Function names (sin, log, lim…): scripts attach to the name itself (\sin^2 x → sin² x), then the thin space follows.
+    const APPLY = '<mo>&#x2061;</mo><mspace width="0.17em"/>';
+    const fn = t && t.k === 'cmd' && TEX_FUNCS.includes(t.v);
     let base = atom(), sub = null, sup = null;
+    if (fn) base = base.replace(APPLY, '');
     while (peek() && peek().k === 'ch' && (peek().v === '_' || peek().v === '^')) {
       const op = next().v, g = group();
       if (op === '_') sub = g; else sup = g;
     }
     if (peek() && peek().k === 'ch' && peek().v === "'") { while (peek() && peek().v === "'") { p++; sup = (sup || '') + mo('′'); } }
     const under = big && display && !(t && /int/.test(t.v));
-    if (sub && sup) return under ? `<munderover>${base}${sub}${sup}</munderover>` : `<msubsup>${base}${sub}${sup}</msubsup>`;
-    if (sub) return under ? `<munder>${base}${sub}</munder>` : `<msub>${base}${sub}</msub>`;
-    if (sup) return `<msup>${base}${sup.startsWith('<mo') ? `<mrow>${sup}</mrow>` : sup}</msup>`;
-    return base;
+    let out = base;
+    if (sub && sup) out = under ? `<munderover>${base}${sub}${sup}</munderover>` : `<msubsup>${base}${sub}${sup}</msubsup>`;
+    else if (sub) out = under ? `<munder>${base}${sub}</munder>` : `<msub>${base}${sub}</msub>`;
+    else if (sup) out = `<msup>${base}${sup.startsWith('<mo') ? `<mrow>${sup}</mrow>` : sup}</msup>`;
+    return fn ? out + APPLY : out;
   }
   function seq(end) {
     let out = '';

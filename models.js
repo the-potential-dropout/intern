@@ -33,6 +33,15 @@ const CATALOG = [
     does: 'Draws photos, illustrations and artwork from a description, on your graphics card. About 4 minutes per 768×768 image on a 4 GB laptop GPU.',
     serves: 'The Image button and pictures the AI decides to make.', without: 'Without it, Intern can\'t make photos or artwork (SVG drawings and charts still work).', card: 'https://huggingface.co/leejet/Z-Image-Turbo-GGUF' },
 ];
+/* Features that need nothing extra: listed so it's clear what's already there and what it relies on. */
+const BUILTIN = [
+  { name: 'Math rendering & LaTeX editing', does: 'Formulas in answers and in your messages render from LaTeX ($...$, $$...$$) with Intern\'s own LaTeX→MathML code, drawn natively by Edge. Click any formula to copy its LaTeX. No TeX distribution (MiKTeX, TeX Live) or LaTeX packages to install.', needs: 'Nothing. 0 MB.' },
+  { name: 'Images of math → editable LaTeX', does: 'Attach or paste a photo or screenshot of math (handwritten or typed) and click "To LaTeX". The transcription is placed in the message box for you to edit, with a live preview.', needs: 'A model that can see images: gemma4:26b (best for handwriting) or qwen3-vl:4b (smaller). No other download.' },
+  { name: 'Math symbol picker', does: 'The Σ button (Ctrl+Shift+S): 300+ symbols and templates, searchable by name, meaning or shape ("squiggly line" finds the integral).', needs: 'Nothing. 0 MB.' },
+  { name: 'PDF reading', does: 'Text and page images from PDFs, including scanned pages.', needs: 'Windows\' built-in PDF engine and text recognition. 0 MB.' },
+  { name: 'Charts, tables, live HTML apps, SVG', does: 'Bar, line, pie, funnel, pyramid, radar, sankey and more, drawn by Intern; HTML answers run as apps.', needs: 'Nothing. 0 MB.' },
+  { name: 'Flowcharts & mind maps (Mermaid)', does: 'Optional add-on for diagrams like flowcharts, mind maps, timelines and Gantt charts.', needs: 'About 3 MB, installed with one click the first time a diagram appears.' },
+];
 const APPS = [
   { name: 'Ollama', role: 'Runs the models (required)', link: 'https://ollama.com/download', part: 'Ollama app' },
   { name: 'OpenCode', role: 'Agent engine (needed for Agent mode)', link: 'https://opencode.ai', part: 'OpenCode' },
@@ -54,6 +63,44 @@ function speedOf(c) {
   const s = perfSummary(ollamaRunName(c.id)) || perfSummary(c.id);
   if (!s) return isInstalled(c) ? 'Not measured yet: use it once and its speed shows here' : '';
   return [s.ttft != null ? `first word ~${s.ttft < 10 ? s.ttft.toFixed(1) : Math.round(s.ttft)}s` : '', s.tps ? `~${s.tps.toFixed(0)} tokens/s writing` : '', s.prefill ? `~${Math.round(s.prefill)} tokens/s reading` : '', s.load ? `~${Math.round(s.load)}s to load` : ''].filter(Boolean).join(' · ') + ' (measured here)';
+}
+/* Published benchmark scores (thinking mode), used to compare models in the model menu. Only benchmarks that
+   both families report the same way are compared: MMLU-Pro (knowledge), GPQA Diamond (science reasoning) and
+   LiveCodeBench v6 (coding). Sources: Gemma 4: ollama.com/library/gemma4 (Benchmark Results). Qwen3-8B,
+   Qwen3-4B-Thinking-2507 and Qwen3-VL-4B-Thinking: Qwen3-VL Technical Report (arXiv 2511.21631, Table 7) and
+   the Qwen3-4B-Thinking-2507 model card. Ollama's qwen3:4b is the Thinking-2507 build. */
+const BENCH_KEYS = [['mmlu', 'Knowledge', 'MMLU-Pro'], ['gpqa', 'Reasoning', 'GPQA Diamond'], ['code', 'Coding', 'LiveCodeBench v6']];
+const BENCH = {
+  'gemma4:31b': { mmlu: 85.2, gpqa: 84.3, code: 80.0 },
+  'gemma4:26b': { mmlu: 82.6, gpqa: 82.3, code: 77.1 },
+  'gemma4:e4b': { mmlu: 69.4, gpqa: 58.6, code: 52.0 },
+  'gemma4:e2b': { mmlu: 60.0, gpqa: 43.4, code: 44.0 },
+  'qwen3:8b': { mmlu: 74.6, gpqa: 62.0, code: 51.0 },
+  'qwen3:4b': { mmlu: 74.0, gpqa: 65.8, code: 55.2 },
+  'qwen3-vl:4b': { mmlu: 73.6, gpqa: 64.1, code: 51.3 },
+};
+function benchOf(name) {
+  let n = String(name || '').replace(/^(ollama|lms):/, '').replace(/^ollama\//, '').replace('-agent:', ':').replace(/:latest$/, '');
+  if (!n.includes(':')) n = { gemma4: 'gemma4:e4b', qwen3: 'qwen3:8b', 'qwen3-vl': 'qwen3-vl:8b' }[n] || n;
+  if (BENCH[n]) return BENCH[n];
+  // LM Studio / Hugging Face names, e.g. google/gemma-4-26b-a4b or qwen/qwen3-4b-thinking-2507
+  const h = n.toLowerCase().replace(/^[^/]*\//, '');
+  const pats = [[/gemma-?4-31b/, 'gemma4:31b'], [/gemma-?4-26b/, 'gemma4:26b'], [/gemma-?4-e4b/, 'gemma4:e4b'], [/gemma-?4-e2b/, 'gemma4:e2b'],
+    [/qwen3-vl-4b-thinking/, 'qwen3-vl:4b'], [/qwen3-4b-thinking-2507/, 'qwen3:4b'], [/^qwen3-8b/, 'qwen3:8b']];
+  const hit = pats.find(([re]) => re.test(h));
+  return hit ? BENCH[hit[1]] : null;
+}
+const benchKey = x => String(x || '').replace(/^(ollama|lms):/, '').replace('-agent:', ':').replace(/:latest$/, '');
+/* One line for the model menu: how another model scores relative to the one you're using, in %. */
+function benchLine(name, currentName) {
+  const b = benchOf(name); if (!b) return '';
+  const cur = benchOf(currentName);
+  const tip = BENCH_KEYS.map(([k, , full]) => `${full}: ${b[k]}%`).join(' · ') + ' (published scores, thinking mode)';
+  if (!cur || cur === b) return `<div class="bench" title="${esc(tip)}">${BENCH_KEYS.map(([k, label]) => `<span>${label} ${b[k]}</span>`).join('')}${cur === b ? `<span class="bench-cur">${benchKey(name) === benchKey(currentName) ? 'current' : 'same model'}</span>` : ''}</div>`;
+  return `<div class="bench" title="${esc(tip)}">${BENCH_KEYS.map(([k, label]) => {
+    const d = Math.round((b[k] / cur[k] - 1) * 100);
+    return `<span class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${label} ${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)}%</span>`;
+  }).join('')}</div>`;
 }
 const MOD_ICON = { text: 'T', image: '🖼', audio: '🎙', speech: '🔊', 'meaning vectors': '◇' };
 async function openModels() {
@@ -79,11 +126,13 @@ function renderModels() {
       <div class="mmod"><span>In:</span>${c.in.map(x => `<i>${MOD_ICON[x] || ''} ${x}</i>`).join('')}<span>Out:</span>${c.out.map(x => `<i>${MOD_ICON[x] || ''} ${x}</i>`).join('')}</div>
       <p>${c.does}</p><p class="msub"><b>Serves you in:</b> ${c.serves}</p>
       <div class="mspecs"><span>${fmtGB(c.size)} download</span><span>${c.ram} GB RAM recommended</span><span>GPU: ${c.vram}</span></div>
+      ${benchOf(c.id) ? `<div class="mbench">${BENCH_KEYS.map(([k, label, full]) => `<span title="${full}">${label} <b>${benchOf(c.id)[k]}%</b></span>`).join('')}<span class="msrc">published, thinking mode</span></div>` : ''}
       <div class="mfit ${fit.cls}">${fit.text}</div>${sp ? `<div class="mspeed">${sp}</div>` : ''}
       ${inst ? '' : `<div class="mwithout">${c.without}</div>`}
       <a class="mcardlink" href="${c.card}" target="_blank" rel="noopener">Model card &amp; official benchmarks ↗</a></div>`;
   }).join('')).join('');
-  $('#modelsBody').innerHTML = head + `<h4 class="mgroup">Apps Intern uses</h4>` + apps + cards +
+  const built = `<h4 class="mgroup">Built in (no download)</h4><div class="mbuilt">${BUILTIN.map(b => `<div class="mapp ok"><b>${b.name}</b><span>${b.does}</span><span class="tag">${b.needs}</span></div>`).join('')}</div>`;
+  $('#modelsBody').innerHTML = head + `<h4 class="mgroup">Apps Intern uses</h4>` + apps + built + cards +
     `<p class="help">Speeds are measured on this computer as you use each model. Benchmark scores come from each model's official page; they compare quality, while the speeds here show what you'll actually feel. Download sizes come from Ollama's library and Hugging Face.</p>`;
 }
 async function pullModel(id) {

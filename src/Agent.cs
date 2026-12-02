@@ -89,6 +89,10 @@ static partial class OllamaChat
                 var tagList = Items(tags["models"]).ToList();
                 var names = tagList.Select(m => Str(m, "name")).Where(n => n != null).ToList();
                 int ctxWanted = AgentContext;
+                // Above 128K the vision part and work buffers no longer fit on small graphics cards and loading fails with
+                // "CUDA out of memory" (measured on a 4 GB card with the q8_0 KV cache). Run those huge-context copies on the
+                // processor only: they load reliably and lose little speed, since big models already sit mostly in RAM.
+                bool cpuOnly = ctxWanted > 131072;
                 foreach (var name in names.Where(n => !IsAgentVariant(n))) {
                     var caps = new List<string>(); Dictionary<string, object> show = null;
                     try { show = HttpJson("POST", Ollama + "/api/show", new Dictionary<string, object> { { "model", name } }, 30000); caps = ((show.ContainsKey("capabilities") ? show["capabilities"] : null) as ArrayList ?? new ArrayList()).Cast<object>().Select(x => x.ToString()).ToList(); } catch { }
@@ -101,7 +105,8 @@ static partial class OllamaChat
                         try {
                             var vs = HttpJson("POST", Ollama + "/api/show", new Dictionary<string, object> { { "model", variant } }, 30000);
                             var m = System.Text.RegularExpressions.Regex.Match(Str(vs, "parameters") ?? "", @"num_ctx\s+(\d+)");
-                            if (!m.Success || int.Parse(m.Groups[1].Value) != ctxWanted) { names.Remove(variant); Log("resizing " + variant + " to " + ctxWanted); }
+                            bool onCpu = System.Text.RegularExpressions.Regex.IsMatch(Str(vs, "parameters") ?? "", @"num_gpu\s+0");
+                            if (!m.Success || int.Parse(m.Groups[1].Value) != ctxWanted || onCpu != cpuOnly) { names.Remove(variant); Log("resizing " + variant + " to " + ctxWanted); }
                         } catch { }
                     }
                     var tag = tagList.FirstOrDefault(t => Str(t, "name") == name);
@@ -113,7 +118,7 @@ static partial class OllamaChat
                         agentDetail = "Preparing " + name + " for agent work…";
                         HttpText("POST", Ollama + "/api/create", Json.Serialize(new Dictionary<string, object> {
                             { "model", variant }, { "from", name }, { "stream", false },
-                            { "parameters", new Dictionary<string, object> { { "num_ctx", ctxWanted } } } }), 120000);
+                            { "parameters", cpuOnly ? new Dictionary<string, object> { { "num_ctx", ctxWanted }, { "num_gpu", 0 } } : new Dictionary<string, object> { { "num_ctx", ctxWanted } } } }), 120000);
                         Log("created " + variant);
                     }
                     bool vision = caps.Contains("vision"), thinking = caps.Contains("thinking");
@@ -171,6 +176,9 @@ static partial class OllamaChat
                 // The agent's web_search tool rotates between OpenCode's built-in search providers (no account needed).
                 { "websearch", new Dictionary<string, object> { { "provider", "random" } } },
                 { "model", models[0]["providerID"] + "/" + models[0]["id"] } };
+
+            var mcp = AppDict("mcp");
+            if (mcp.Count > 0) config["mcp"] = new Dictionary<string, object> { { "servers", mcp } };
 
             // Smart routing: each helper role gets the fastest model that fits in memory next to the main one.
             object pref; LoadAppSettings().TryGetValue("agentMain", out pref);

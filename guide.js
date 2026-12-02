@@ -61,6 +61,13 @@ const TOUR = [
       <li><b>Audiobooks:</b> click <b>Audiobook</b> in the sidebar. Two hosts talk through any topic (or this chat and its files) for 2 to 20 minutes, with different voices.</li>
       <li><b>Smart routing:</b> pick <b>Auto</b> as the model and each message goes to the right model: fast for quick questions, a vision model for images, the strongest for big jobs. The agent's helpers are routed the same way, only when your RAM and graphics memory have room.</li>
       <li><b>Big context:</b> choose up to 256K tokens in Settings. Beyond that, Intern searches by meaning, condenses and compacts, so files and chats of any size still fit.</li></ul>` },
+  { title: 'Math, symbols and plugins', body: `
+    <ul class="g-list">
+      <li><b>Photo of math → LaTeX:</b> attach or paste a picture of handwritten or typed math and click <b>To LaTeX</b>. It lands in the message box as editable LaTeX with a live preview.</li>
+      <li><b>Full-screen editor:</b> the expand button (or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd>) shows your LaTeX and the result side by side. Sending shrinks it back.</li>
+      <li><b>Symbol picker:</b> the <b>Σ</b> button (or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>). Search by name (lambda), meaning (for all) or shape (squiggly line, sideways 8, upside down A). Templates have empty slots: press <kbd>Tab</kbd> to jump to the next one.</li>
+      <li><b>Plugins:</b> <b>Connectors &amp; plugins</b> in the sidebar. Plugins add AI tools and <code>/commands</code> (try <code>/calc 2^10</code> or <code>/weather Paris</code>) and run in a sandbox. Build your own with <b>Build a plugin with AI</b>.</li>
+      <li><b>Comparing models:</b> the model menu shows each model's benchmark scores relative to the one you're using.</li></ul>` },
   { title: 'Any model, now and later', body: `
     <ul class="g-list">
       <li><b>Download a model:</b> <code>ollama pull qwen3:8b</code>, or click Download in LM Studio. Then choose <b>Refresh models</b> in the model menu. Intern finds it automatically, and if it can use tools, it works in agent mode too.</li>

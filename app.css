@@ -601,3 +601,80 @@ math[display=block]{font-size:1.2em}
 .mspeed{font-size:12.5px;color:var(--accent)}
 .mwithout{font-size:12.5px;color:var(--muted);border-left:3px solid var(--border-strong);padding-left:8px}
 .mcardlink{font-size:12.5px}
+
+/* math from images + preview + full-screen composer */
+.att-img{position:relative}
+.att-ocr{position:absolute;left:4px;right:4px;bottom:4px;font-size:10.5px;font-weight:700;background:var(--accent);color:var(--accent-text);border-radius:6px;padding:2px 0;display:flex;justify-content:center;align-items:center;gap:4px}
+.att-ocr .spinner{width:10px;height:10px;border-width:2px}
+.math-preview{border-top:1px dashed var(--border);margin:4px 4px 8px;padding:8px 4px 0;max-height:220px;overflow:auto}
+.math-preview .pv-label{font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.math-preview .md{font-size:14.5px}
+main.composer-full .composer-wrap{position:absolute;inset:56px 0 0 0;z-index:20;background:var(--bg);padding:12px 28px 14px;display:flex;flex-direction:column}
+main.composer-full .composer{flex:1;max-width:1200px;width:100%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto;column-gap:16px;min-height:0}
+main.composer-full .attachments{grid-column:1/3}
+main.composer-full .composer textarea{max-height:none!important;height:100%!important;grid-column:1;font:14.5px/1.6 "Cascadia Mono",Consolas,monospace;resize:none;overflow:auto}
+main.composer-full .math-preview{grid-column:2;grid-row:2;max-height:none;margin:0;border-top:0;border-left:1px dashed var(--border);padding:4px 0 0 16px;overflow:auto}
+main.composer-full .composer-row{grid-column:1/3}
+main.composer-full .suggestions,main.composer-full .disclaimer{display:none}
+main.composer-full .disclaimer.hint-full{display:block}
+.mbuilt{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mbuilt .tag{white-space:normal;align-self:flex-start}
+main.composer-full .composer textarea{grid-row:2}
+main.composer-full .composer-row{grid-row:3}
+main.composer-full .attachments{grid-row:1}
+
+/* plugins & connectors */
+.plugin-frame{display:none}
+.slash-menu{position:absolute;bottom:calc(100% + 4px);left:28px;min-width:420px;z-index:30}
+.composer-wrap{position:relative}
+.slash-menu .item.sel{background:var(--hover)}
+.slash-menu .cmdname{font-family:"Cascadia Mono",Consolas,monospace;font-weight:600;min-width:110px}
+.conn-actions{display:flex;flex-wrap:wrap;gap:8px}
+.conn-actions .btn{display:inline-flex;align-items:center;gap:6px}
+.conn-actions svg{width:15px;height:15px}
+.pcard{border:1px solid var(--border);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;position:relative;background:var(--surface)}
+.pcard.on{border-color:color-mix(in srgb,var(--ok) 35%,transparent)}
+.ptop{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.pcard .mini{position:absolute;right:10px;bottom:8px}
+.warnp{color:var(--warn)!important}
+.mcp-form{display:flex;flex-direction:column;gap:8px}
+.mcp-form input,.mcp-form select,.mcp-form textarea{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:8px 10px;outline:none}
+.mcp-form textarea{min-height:60px;resize:vertical}
+.guide-md{margin-top:10px;font-size:14px}
+.plugin-result{margin:0;padding:8px 12px;border-top:1px solid var(--border);font:12px/1.5 "Cascadia Mono",Consolas,monospace;white-space:pre-wrap;max-height:200px;overflow:auto;color:var(--muted)}
+
+/* ---------- math symbol picker ---------- */
+.sym-btn-glyph{font:600 17px/1 "Cambria Math","Segoe UI Symbol",serif;width:18px;text-align:center;display:inline-block}
+.sym-picker{position:fixed;z-index:60;background:var(--surface);border:1px solid var(--border-strong);border-radius:14px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}
+.sym-picker[hidden]{display:none}
+.sym-top{display:flex;gap:6px;align-items:center;padding:10px 10px 6px}
+.sym-top input{flex:1;border:1px solid var(--border);border-radius:9px;padding:8px 10px;background:var(--bg);color:var(--text);font-size:14px;outline:none}
+.sym-top input:focus{border-color:var(--accent)}
+.sym-cats{display:flex;gap:4px;flex-wrap:wrap;padding:0 10px 6px}
+.sym-cats button{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--border);color:var(--muted)}
+.sym-cats button:hover{background:var(--hover);color:var(--text)}
+.sym-body{flex:1;overflow:auto;padding:0 10px 8px}
+.sym-head{font-size:11.5px;font-weight:600;color:var(--faint);padding:8px 2px 4px;text-transform:uppercase;letter-spacing:.04em}
+.sym-grid{display:flex;flex-wrap:wrap;gap:4px}
+.sym{min-width:42px;height:42px;padding:0 6px;border-radius:8px;border:1px solid transparent;display:flex;align-items:center;justify-content:center;font:20px/1 "Cambria Math","Segoe UI Symbol",serif;color:var(--text)}
+.sym math{font-size:16px}
+.sym:hover,.sym.sel{background:var(--hover);border-color:var(--border-strong)}
+.sym.sel{border-color:var(--accent)}
+.sym-empty{padding:18px 6px;color:var(--muted);font-size:13.5px;line-height:1.5}
+.sym-foot{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid var(--border);font-size:12.5px;min-height:36px}
+.sym-foot .name{font-weight:600;text-transform:capitalize}
+.sym-foot code{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+.sym-foot .muted{color:var(--faint)}
+.sym-foot .spacer{flex:1}
+/* ---------- benchmark comparisons in the model menu and catalog ---------- */
+.menu .bench{display:flex;gap:8px;flex-wrap:wrap;margin-top:3px;font-size:11.5px;color:var(--muted)}
+.menu .bench span{padding:1px 6px;border-radius:6px;background:var(--hover)}
+.menu .bench .up{color:#2fb36a;background:rgba(47,179,106,.12)}
+.menu .bench .down{color:#e8705f;background:rgba(232,112,95,.12)}
+:root[data-theme=light] .menu .bench .up,:root[data-theme=paper] .menu .bench .up{color:#16773d}
+:root[data-theme=light] .menu .bench .down,:root[data-theme=paper] .menu .bench .down{color:#b23a2a}
+.menu .bench .bench-cur{background:none;color:var(--accent);font-weight:600}
+.menu .bench-hint{font-size:12px;padding:4px 10px 6px}
+.mbench{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12.5px;margin:6px 0}
+.mbench span{padding:2px 8px;border-radius:7px;background:var(--hover)}
+.mbench .msrc{background:none;color:var(--faint);font-size:11.5px}
