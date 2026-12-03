@@ -25,3 +25,5 @@ desktop.ini
 # Optional diagram library, downloaded by the app when you click Install
 vendor/
 intern-settings.json
+
+explainers/

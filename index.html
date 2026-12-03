@@ -23,6 +23,7 @@
     <button class="side-btn mem-btn" id="openConn" title="Plugins, agent connectors (MCP) and built-in connections"></button>
     <button class="side-btn mem-btn" id="openModels" title="See, compare and download models"></button>
     <button class="side-btn mem-btn" id="openBook" title="Make a two-host audiobook about anything"></button>
+    <button class="side-btn mem-btn" id="openExplainer" title="Make an animated, narrated explainer video"></button>
     <button class="side-btn mem-btn" id="openMemory" title="Things Intern always remembers about you"></button>
     <div class="side-foot"><button class="side-btn" id="openSettings"></button><button class="icon-btn" id="openGuide" title="Guide: what Intern does and how to set it up"></button><button class="icon-btn" id="openFolder" title="Open chats folder"></button></div>
   </aside>
@@ -127,6 +128,49 @@
     <div class="modal-body" id="legalBody"></div>
   </div>
 </div>
+<div class="overlay" id="exBox">
+  <div class="modal ex-modal" role="dialog" aria-labelledby="exTitleH">
+    <div class="modal-head"><h2 id="exTitleH">Explainer video</h2><button class="icon-btn" id="closeEx"></button></div>
+    <div class="modal-body">
+      <p class="lead" id="exBookNote" hidden></p>
+      <div class="field ex-only-new"><label for="exTopic">What should the video explain?</label>
+        <textarea id="exTopic" rows="3" placeholder="e.g. Why the sky is blue · How a transistor works · Deriving the quadratic formula · Kepler's laws"></textarea>
+        <div class="checks"><label><input type="checkbox" id="exUseChat"> Use this chat and its files as the source</label><label><input type="checkbox" id="exWeb"> Research it on the web first</label></div>
+      </div>
+      <div class="ex-grid2">
+        <div class="field"><label>Format</label>
+          <div class="seg ex-fmt" id="exFormat"><button data-v="h"><span class="fmt-ic h"></span>Horizontal 16:9</button><button data-v="v"><span class="fmt-ic v"></span>Vertical 9:16</button><button data-v="s"><span class="fmt-ic s"></span>Square 1:1</button></div></div>
+        <div class="field ex-only-new"><label>Length</label><div class="seg" id="exLen"></div></div>
+      </div>
+      <div class="ex-grid2">
+        <div class="field"><label for="exLevel">Audience</label><select id="exLevel"></select></div>
+        <div class="field"><label for="exTheme">Look</label><select id="exTheme"></select></div>
+      </div>
+      <div class="field ex-narr ex-only-new"><label for="exNarr">Narration <a href="#" id="exVoicePreview">Listen</a></label><select id="exNarr"></select>
+        <div class="ex-solo"><select id="exVoice"></select></div>
+        <div class="hosts ex-duo" hidden><div><input id="exNameA" placeholder="Host 1"><select id="exVoiceA"></select></div><div><input id="exNameB" placeholder="Host 2"><select id="exVoiceB"></select></div></div>
+      </div>
+      <div class="field"><label>Generated pictures</label><div class="seg" id="exPics"></div><div class="help" id="exPicsHelp"></div></div>
+      <div id="exStyleBox"></div>
+      <div class="field"><label class="inline" hidden><input type="checkbox" id="exCaptions"> Show captions</label>
+        <div class="help">Everything runs on this computer: your model writes the storyboard, the audiobook voices narrate it, and you can edit every scene before exporting a 1080p MP4. Making it takes a few minutes; longer videos and pictures take longer.</div></div>
+      <div class="modal-foot"><span></span><button class="btn primary" id="exGo">Create video</button></div>
+    </div>
+  </div>
+</div>
+<div class="overlay ex-board" id="exBoard">
+  <div class="exb">
+    <div class="exb-top"><input id="exbTitle" class="exb-title" placeholder="Video title"><span class="exb-info" id="exbInfo"></span><span class="spacer"></span>
+      <label class="exb-opt">Look <select id="exbTheme"></select></label><label class="exb-opt">Format <select id="exbFormat"></select></label><label class="exb-opt">Voice <select id="exbVoice"></select><select id="exbVoiceB" hidden></select></label>
+      <label class="exb-opt"><input type="checkbox" id="exbCaptions"> Captions</label><label class="exb-opt"><input type="checkbox" id="exbOutro"> Outro</label>
+      <button class="btn small" id="exbStyleBtn" title="Background, colours, captions and accessibility">Style &amp; accessibility</button><button class="btn small" id="exbRecord" hidden><span>Record changes</span></button><button class="btn small primary" id="exbExport">Export MP4</button><button class="icon-btn" id="exbClose" title="Close (saves automatically)"></button></div>
+    <div class="exb-main">
+      <div class="exb-left"><div class="exb-list" id="exbList"></div><select id="exbAdd" class="exb-add"></select></div>
+      <div class="exb-center"><div class="exb-frame" id="exbFrame"></div><div class="help exb-hint">Changes to visuals show right away. Changed narration is marked and recorded with "Record changes". Everything saves automatically.</div></div>
+      <div class="exb-right" id="exbInspector"></div>
+    </div>
+  </div>
+</div>
 <div class="overlay" id="previewBox">
   <div class="modal preview-modal"><div class="modal-head"><h2 id="previewTitle">Preview</h2><button class="icon-btn" id="closePreview"></button></div>
     <iframe id="previewFrame" sandbox="allow-scripts allow-popups" title="Preview"></iframe></div>
@@ -153,7 +197,7 @@
   <div class="modal book-modal" role="dialog" aria-labelledby="bookTitle">
     <div class="modal-head"><h2 id="bookTitle">Make an audiobook</h2><button class="icon-btn" id="closeBook"></button></div>
     <div class="modal-body">
-      <p class="lead">Two hosts talk through any topic, like a podcast. Written by your local model and voiced on this computer.</p>
+      <p class="lead">Two hosts talk through any topic like a podcast, or one narrator explains it. Written by your local model and voiced on this computer. When it's done, you can turn it into an animated video.</p>
       <div class="field"><label for="bookTopic">What's it about?</label>
         <textarea id="bookTopic" placeholder="e.g. How bridges stay up, explained for curious beginners"></textarea>
         <label class="check"><input type="checkbox" id="bookUseChat"> Use this chat and its files as the source material</label>
@@ -219,6 +263,10 @@
 <script src="/symbols.js"></script>
 <script src="/plugins.js"></script>
 <script src="/audiobook.js"></script>
+<script src="/explainer-core.js"></script>
+<script src="/explainer-colors.js"></script>
+<script src="/explainer.js"></script>
+<script src="/explainer-style.js"></script>
 <script src="/phone.js"></script>
 <script src="/legal.js"></script>
 <script src="/demo.js"></script>

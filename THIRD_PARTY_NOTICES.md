@@ -11,7 +11,14 @@ Intern works with the software, models and services below. **None of them are pa
 | [Ollama](https://github.com/ollama/ollama) | Runs local models | MIT License, © Ollama |
 | [OpenCode](https://github.com/sst/opencode) | Agent engine | MIT License, © opencode |
 | [LM Studio](https://lmstudio.ai) (optional) | Another way to run models | Proprietary. See LM Studio's terms |
-| Microsoft Edge / WebView, Windows PDF and OCR APIs | App window, PDF reading and making | Part of Windows. See Microsoft's terms |
+| Microsoft Edge / WebView, Windows PDF and OCR APIs | App window, PDF reading and making, rendering explainer video frames | Part of Windows. See Microsoft's terms |
+
+## Bundled with Intern
+
+| Component | Used for | License |
+|---|---|---|
+| [Inter](https://github.com/rsms/inter) (fonts/Inter.ttf) | Explainer video text | SIL Open Font License 1.1, © The Inter Project Authors. Full text in fonts/OFL-Inter.txt |
+| [Fraunces](https://github.com/undercasetype/Fraunces) (fonts/Fraunces.ttf) | Explainer video titles and headings | SIL Open Font License 1.1, © The Fraunces Project Authors. Full text in fonts/OFL-Fraunces.txt |
 
 ## Downloaded on request
 
@@ -21,6 +28,7 @@ Intern works with the software, models and services below. **None of them are pa
 | [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) | Image generation engine | MIT License, © 2023 leejet |
 | [Z-Image Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) ([GGUF](https://huggingface.co/leejet/Z-Image-Turbo-GGUF)) | Image model | Apache License 2.0 |
 | [Qwen3-4B](https://huggingface.co/Qwen/Qwen3-4B) | Text encoder for image generation | Apache License 2.0 |
+| [FFmpeg](https://ffmpeg.org) (Windows build from [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds)) | Encoding explainer videos to MP4 (H.264/AAC), only if you click "Install ffmpeg" | GPL v3 build (includes x264). Intern runs it as a separate program and doesn't include its code |
 
 ## Models suggested on the Models page
 

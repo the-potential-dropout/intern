@@ -18,7 +18,7 @@ static partial class OllamaChat
 
     static readonly Dictionary<string, string> Types = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
         {".html", "text/html; charset=utf-8"}, {".ico", "image/x-icon"}, {".js", "text/javascript; charset=utf-8"},
-        {".css", "text/css; charset=utf-8"}, {".md", "text/markdown; charset=utf-8"}, {".svg", "image/svg+xml"}, {".png", "image/png"}
+        {".css", "text/css; charset=utf-8"}, {".md", "text/markdown; charset=utf-8"}, {".svg", "image/svg+xml"}, {".png", "image/png"}, {".ttf", "font/ttf"}
     };
 
     [STAThread]
@@ -70,6 +70,7 @@ static partial class OllamaChat
         string origin = req.Headers["Origin"];
         if (req.Headers["X-OllamaChat"] != "1" || (origin != null && origin != Url.TrimEnd('/'))) { res.StatusCode = 403; return; }
         if (path == "/api/system/top") { UsageApi(ctx); return; }
+        if (path.StartsWith("/api/explainer/")) { ExplainerApi(ctx, path); return; }
         if (path == "/api/system" || path == "/api/agent/routes" || path == "/api/agent/context" || path == "/api/agent/route") { RouteApi(ctx, path); return; }
         if (path.StartsWith("/api/agent/") || path == "/api/pick-folder") { AgentApi(ctx, path); return; }
         if (path.StartsWith("/api/pdf/") || path == "/api/save" || path.StartsWith("/api/vendor/")) { FilesApi(ctx, path); return; }
@@ -150,6 +151,7 @@ static partial class OllamaChat
             if (path.StartsWith("/lms/")) { ProxyLmStudio(ctx); return; }
             if (ServeGenerated(res, path)) return;
             if (ServeBook(ctx, path)) return;
+            if (ServeExplainer(ctx, path)) return;
             if (path == "/") path = "/index.html";
             string file = Path.GetFullPath(Path.Combine(Root, path.TrimStart('/').Replace('/', '\\')));
             string ext = Path.GetExtension(file);

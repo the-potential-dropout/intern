@@ -7,7 +7,10 @@ const STYLES = {
   casual: { label: 'Casual chat', desc: 'Relaxed and funny, lots of banter, everyday examples.' },
   debate: { label: 'Friendly debate', desc: 'The hosts take different sides, push back on each other, then find common ground.' },
   story: { label: 'Storytelling', desc: 'Told as a story with suspense, scenes and vivid details.' },
+  solo: { label: 'Solo narrator', desc: 'One narrator explains it clearly and warmly, like a documentary or an explainer video.' },
 };
+const bookSolo = cfg => cfg && cfg.style === 'solo';
+function bookHostsToggle() { const solo = $('#bookStyle').value === 'solo'; const hosts = document.querySelectorAll('#bookBox .hosts > div'); if (hosts[1]) hosts[1].hidden = solo; const lb = $('#bookBox .hosts').closest('.field').querySelector('label'); if (lb) lb.textContent = solo ? 'Narrator' : 'Hosts'; }
 const Book = { running: null };
 const speechModel = () => (state.ollamaNames || []).find(n => /^lfm3-audio/.test(n)) || null;
 
@@ -24,6 +27,7 @@ function openAudiobook(prefill) {
   const opts = sel => ['female', 'male'].flatMap(g => VOICE_LANGS.map(l => `${g}-${l}`)).map(v => `<option value="${v}"${v === sel ? ' selected' : ''}>${v.replace(/-/g, ' ').replace(/^(\w)/, c => c.toUpperCase())}</option>`).join('');
   $('#bookVoiceA').innerHTML = opts(s.voiceA || 'female-american-english'); $('#bookVoiceB').innerHTML = opts(s.voiceB || 'male-british-english');
   $('#bookNameA').value = s.nameA || 'Maya'; $('#bookNameB').value = s.nameB || 'Leo';
+  $('#bookStyle').onchange = bookHostsToggle; bookHostsToggle();
   $('#bookBox').classList.add('show'); setTimeout(() => $('#bookTopic').focus(), 50);
 }
 const closeAudiobook = () => $('#bookBox').classList.remove('show');
@@ -34,7 +38,7 @@ $('#bookPreview').onclick = async e => {
   e.preventDefault();
   const b = $('#bookPreview'); if (b.dataset.busy) return; b.dataset.busy = '1';
   try {
-    for (const [v, n] of [[$('#bookVoiceA').value, $('#bookNameA').value], [$('#bookVoiceB').value, $('#bookNameB').value]]) {
+    for (const [v, n] of [[$('#bookVoiceA').value, $('#bookNameA').value], [$('#bookVoiceB').value, $('#bookNameB').value]].slice(0, $('#bookStyle').value === 'solo' ? 1 : 2)) {
       const wav = await ttsLine(`Hi, I'm ${n}. Welcome to the show!`, v); await playWav(wav);
     }
   } catch (err) { toast(err.message); } finally { delete b.dataset.busy; }
@@ -115,12 +119,17 @@ function chatSourceText(chat) {
 async function planOutline(cfg, title, source, research, sections, key, signal) {
   if (sections === 1) return ['The whole topic, from hook to wrap-up'];
   const raw = await llmComplete(key, [{ role: 'system', content: 'You plan podcast episodes. Reply with a numbered list only.' }, { role: 'user', content:
-    `Plan a ${cfg.minutes}-minute two-host episode about: ${title}\nStyle: ${STYLES[cfg.style].desc}\nWrite exactly ${sections} parts as a numbered list. Part 1 opens with a hook, the last part wraps up with takeaways. One line each, describing what that part covers.` +
+    `Plan a ${cfg.minutes}-minute ${bookSolo(cfg) ? 'single-narrator' : 'two-host'} episode about: ${title}\nStyle: ${STYLES[cfg.style].desc}\nWrite exactly ${sections} parts as a numbered list. Part 1 opens with a hook, the last part wraps up with takeaways. One line each, describing what that part covers.` +
     (source ? `\n\nSource material to base it on:\n${source.slice(0, 9000)}` : '') + (research ? `\n\nWeb research:\n${research}` : '') }], signal);
   const items = raw.split('\n').map(l => l.replace(/^\s*\d+[.)]\s*/, '').replace(/\*\*/g, '').trim()).filter(l => l.length > 3).slice(0, sections);
   return items.length ? items : ['The whole topic, from hook to wrap-up'];
 }
-const scriptSystem = cfg => `You write scripts for a two-host audio show, like NotebookLM's audio overviews. The hosts are ${cfg.nameA} and ${cfg.nameB}.
+const scriptSystem = cfg => bookSolo(cfg) ? `You write narration for a one-narrator audio explainer, read by ${cfg.nameA}.
+Write ONLY narration lines, each starting with "${cfg.nameA}:" and holding one to three sentences, for example:
+${cfg.nameA}: Here's the surprising part.
+Make it warm, vivid and easy to follow: speak directly to the listener, use concrete examples and analogies, vary sentence length, pose a question now and then and answer it.
+- no stage directions, no brackets, no sound effects, no markdown, no lists, no second speaker
+- the text is read aloud by a speech engine, so write numbers and abbreviations the way they are spoken.` : `You write scripts for a two-host audio show, like NotebookLM's audio overviews. The hosts are ${cfg.nameA} and ${cfg.nameB}.
 Write ONLY dialogue lines, each starting with the speaker's name and a colon, for example:
 ${cfg.nameA}: Okay, so here's the thing that blew my mind.
 ${cfg.nameB}: Oh, I love this part.
@@ -134,7 +143,7 @@ function sectionPrompt(cfg, title, outline, i, words, prev, source, research) {
   const first = i === 0, last = i === outline.length - 1;
   return `Episode topic: ${title}\nStyle: ${STYLES[cfg.style].desc}\nEpisode plan:\n${outline.map((o, k) => `${k + 1}. ${o}`).join('\n')}\n\n` +
     `Now write part ${i + 1}: "${outline[i]}". About ${words} words.` +
-    (first ? ` Open with a catchy hook and a quick hello from both hosts.` : ` Continue naturally from the previous lines; do not greet again.`) +
+    (first ? (bookSolo(cfg) ? ` Open with a catchy hook and a short hello.` : ` Open with a catchy hook and a quick hello from both hosts.`) : ` Continue naturally from the previous lines; do not greet again.`) +
     (last ? ` End with the key takeaways and a warm goodbye.` : ` Do not wrap up the episode yet.`) +
     (prev ? `\n\nThe previous lines were:\n${prev}` : '') +
     (source ? `\n\nBase the facts on this material:\n${source.slice(0, 12000)}` : '') +
@@ -144,10 +153,15 @@ function parseScript(raw, cfg) {
   const a = cfg.nameA.toLowerCase(), b = cfg.nameB.toLowerCase(), out = [];
   for (let line of String(raw).split('\n')) {
     line = line.replace(/\*\*/g, '').replace(/^\s*[-*]\s*/, '').trim();
-    const mm = line.match(/^([A-Za-zÀ-ÿ' .]{1,30})\s*:\s*(.+)$/); if (!mm) { if (out.length && line && !/^#/.test(line)) out[out.length - 1].text += ' ' + line; continue; }
+    const mm = line.match(/^([A-Za-zÀ-ÿ' .]{1,30})\s*:\s*(.+)$/);
+    if (!mm) {
+      if (bookSolo(cfg) && line && !/^#/.test(line)) out.push({ who: 'A', text: line });   // a solo narrator may skip the name
+      else if (out.length && line && !/^#/.test(line)) out[out.length - 1].text += ' ' + line;
+      continue;
+    }
     const who = mm[1].trim().toLowerCase(), text = mm[2].replace(/\[[^\]]*\]|\([^)]*laugh[^)]*\)/gi, '').replace(/\s+/g, ' ').trim();
     if (!text) continue;
-    out.push({ who: who.startsWith(a) || who === 'host 1' || who === 'a' ? 'A' : who.startsWith(b) || who === 'host 2' || who === 'b' ? 'B' : (out.length % 2 ? 'B' : 'A'), text });
+    out.push({ who: bookSolo(cfg) ? 'A' : who.startsWith(a) || who === 'host 1' || who === 'a' ? 'A' : who.startsWith(b) || who === 'host 2' || who === 'b' ? 'B' : (out.length % 2 ? 'B' : 'A'), text });
   }
   return out;
 }
@@ -181,8 +195,8 @@ async function mixEpisode(clips) {
 function renderBook(m) {
   const b = m.book, cfg = b.cfg, live = state.streaming && state.streaming.msg === m;
   const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-  let html = `<div class="book"><div class="book-head"><div class="book-art">${I.book}</div><div><div class="book-title">${esc(b.title)}</div><div class="book-meta">${esc(cfg.nameA)} &amp; ${esc(cfg.nameB)} · ${esc(STYLES[cfg.style].label)} · ${b.seconds ? fmt(b.seconds) : `~${cfg.minutes} min`} · <span class="ai-tag" title="Synthetic voices made by an AI model. Disclose this where required when sharing.">AI-generated voices</span></div></div></div>`;
-  if (b.status === 'done' && b.url) html += `<audio class="book-audio" controls preload="metadata" src="${esc(b.url)}"></audio><div class="book-actions"><button class="btn small primary" data-act="book-dl">${I.download}<span>Download</span></button><button class="btn small" data-act="book-reveal">${I.folder}<span>Show file</span></button></div>`;
+  let html = `<div class="book"><div class="book-head"><div class="book-art">${I.book}</div><div><div class="book-title">${esc(b.title)}</div><div class="book-meta">${bookSolo(cfg) ? esc(cfg.nameA) : `${esc(cfg.nameA)} &amp; ${esc(cfg.nameB)}`} · ${esc(STYLES[cfg.style].label)} · ${b.seconds ? fmt(b.seconds) : `~${cfg.minutes} min`} · <span class="ai-tag" title="Synthetic voices made by an AI model. Disclose this where required when sharing.">AI-generated voices</span></div></div></div>`;
+  if (b.status === 'done' && b.url) html += `<audio class="book-audio" controls preload="metadata" src="${esc(b.url)}"></audio><div class="book-actions"><button class="btn small primary" data-act="book-dl">${I.download}<span>Download</span></button><button class="btn small" data-act="book-reveal">${I.folder}<span>Show file</span></button><button class="btn small" data-act="book-video" title="Turn this episode into an animated explainer video, timed to this audio">${I.film || ''}<span>Make it a video</span></button></div>`;
   else if (live) html += `<div class="ig-progress"><div class="ig-bar"><i style="width:${bookPct(m)}%"></i></div><div class="ig-row"><span class="shimmer">${esc(m.progress || 'Working…')}</span><span>${Math.round((Date.now() - m.started) / 1000)}s</span></div></div>`;
   if (b.lines.length) html += `<details class="book-script"${live ? ' open' : ''}><summary>Script · ${b.lines.length} lines</summary><div class="book-lines">${b.lines.map((l, i) => `<p data-line="${i}"${l.at != null ? ` data-at="${l.at.toFixed(2)}"` : ''}><b class="${l.who}">${esc(l.who === 'A' ? cfg.nameA : cfg.nameB)}</b> ${esc(l.text)}</p>`).join('')}</div></details>`;
   return html + '</div>';
@@ -199,6 +213,7 @@ function handleBookAction(act, btn) {
   if (!act.startsWith('book-')) return false;
   const node = btn.closest('.msg'), m = current().messages[+node.dataset.i];
   if (act === 'book-dl') fetch(m.book.url).then(r => r.blob()).then(b => download(b, m.book.file));
+  if (act === 'book-video') { if (typeof openExplainer === 'function') openExplainer('', { fromBook: m }); return true; }
   if (act === 'book-reveal') api('POST', '/api/audiobook/reveal?file=' + encodeURIComponent(m.book.file)).catch(() => {});
   return true;
 }

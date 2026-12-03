@@ -435,7 +435,16 @@ function updateAssistant(el, chat, m) {
   if (live && m.progress) prog.innerHTML = `<span class="spinner"></span><span>${esc(m.progress)}</span>`;
   const content = el.querySelector('.content');
   const steps = renderWebSteps(m);
-  if (m.book) {   // audiobook: player + script (kept as-is once done so playback isn't interrupted)
+  if (m.explainer) {   // explainer video: progress, then the player (kept as-is while it plays)
+    prog.hidden = true;
+    const keep = content.querySelector('.exc iframe') && m.explainer.status === 'ready' && content.dataset.exState === exCardState(m);
+    if (!keep) { content.innerHTML = steps + renderExplainerCard(m); content.dataset.exState = exCardState(m); }
+    else {   // only the buttons / export progress change
+      const tmp = document.createElement('div'); tmp.innerHTML = renderExplainerCard(m);
+      const card = content.querySelector('.exc'); card.querySelectorAll('.exc-actions, .err').forEach(n => n.remove());
+      tmp.querySelectorAll('.exc-actions, .err').forEach(n => card.append(n));
+    }
+  } else if (m.book) {   // audiobook: player + script (kept as-is once done so playback isn't interrupted)
     prog.hidden = true;
     if (live || !content.querySelector('.book-audio')) content.innerHTML = steps + renderBook(m);
   } else if (m.content) content.innerHTML = steps + linkCitations(md(m.content), m);
@@ -472,6 +481,7 @@ $('#thread').addEventListener('click', async e => {
   const act = btn.dataset.act;
   if (handleImageAction(act, btn)) return;           // image generation (imagegen.js)
   if (handleBookAction(act, btn)) return;            // audiobooks (audiobook.js)
+  if (handleExplainerAction(act, btn)) return;       // explainer videos (explainer.js)
   if (handleFileAction(act, btn)) return;            // downloads etc. (files.js)
   if (handleAgentAction(act, btn)) return;           // permissions etc. (agent.js)
   const node = btn.closest('.msg'); if (!node) return;

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intern explainer</title>
+<link rel="stylesheet" href="/explainer.css">
+<style>
+  .exctrl { position: fixed; left: 0; right: 0; bottom: 0; height: 54px; display: flex; align-items: center; gap: 14px; padding: 0 16px; background: #111; color: #ddd; font: 500 13px 'Inter', 'Segoe UI', sans-serif; z-index: 10; }
+  .exctrl button { width: 34px; height: 34px; border: 0; border-radius: 9px; background: transparent; color: #eee; display: grid; place-items: center; cursor: pointer; }
+  .exctrl button:hover { background: rgba(255,255,255,.1); }
+  .exctrl svg { width: 20px; height: 20px; }
+  .exctrl input { flex: 1; accent-color: #3fd0b0; }
+  .exctrl .tm { font-variant-numeric: tabular-nums; min-width: 92px; text-align: right; color: #aaa; }
+  #viewport { cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage"></div></div>
+<script>
+  // math.js expects these app helpers; the renderer doesn't copy formulas or show toasts.
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function copyText() {} function toast() {}
+</script>
+<script src="/math.js"></script>
+<script src="/explainer-core.js"></script>
+<script src="/explainer-colors.js"></script>
+<script src="/explainer-render.js"></script>
+</body>
+</html>

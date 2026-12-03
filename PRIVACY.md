@@ -25,6 +25,7 @@ Intern's own server only listens on `localhost`, and only answers its own window
 | **Agent connectors (MCP servers)** you add | Whatever you and the agent send through them | The service each connector talks to |
 | **Downloading models and add-ons** from the Models page | A download request | Ollama's model library, Hugging Face, GitHub, and jsDelivr (for the optional diagram add-on) |
 | **Installer and updates** | A download request | GitHub |
+| **Install ffmpeg** (for exporting explainer videos, only if you click it) | A download request | GitHub |
 | **Send from phone** (QR code) | Files you choose on your phone | Your own computer, over your local Wi-Fi, with a one-time link |
 
 Each of these services has its own privacy policy. Intern sends them nothing beyond what's needed for the request. In particular, it doesn't send your chats unless you or the AI put chat text into a search query or a connector.

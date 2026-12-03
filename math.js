@@ -22,6 +22,7 @@ Object.assign(TEX_OPS, { coloneqq: '≔', eqqcolon: '≕', subsetneq: '⊊', sup
   uplus: '⊎', sqcup: '⊔', sqcap: '⊓', amalg: '⨿', ominus: '⊖', oslash: '⊘', diamond: '⋄', bigcirc: '◯', triangleleft: '◁', triangleright: '▷', dotplus: '∔', ltimes: '⋉', rtimes: '⋊', wr: '≀', intercal: '⊺', barwedge: '⊼', veebar: '⊻', divideontimes: '⋇', smallsetminus: '∖', Join: '⨝', lvert: '|', rvert: '|', lVert: '‖', rVert: '‖', ulcorner: '⌜', urcorner: '⌝', llbracket: '⟦', rrbracket: '⟧' });
 const TEX_FUNCS = ['sin', 'cos', 'tan', 'cot', 'sec', 'csc', 'arcsin', 'arccos', 'arctan', 'sinh', 'cosh', 'tanh', 'log', 'ln', 'lg', 'exp', 'det', 'dim', 'ker', 'deg', 'arg', 'gcd', 'max', 'min', 'sup', 'inf', 'lim', 'limsup', 'liminf', 'Pr', 'mod'];
 const TEX_ACCENTS = { hat: '^', widehat: '^', bar: '¯', overline: '¯', vec: '→', overrightarrow: '→', dot: '˙', ddot: '¨', tilde: '~', widetilde: '~', check: 'ˇ', breve: '˘', acute: '´', grave: '`' };
+const TEX_COLORS = { teal: '#2fb39a', accent: '#2fb39a', red: '#e5604f', orange: '#f0a04b', amber: '#f0a04b', yellow: '#e8c547', green: '#4cb963', blue: '#4f8fe5', purple: '#9b7be8', violet: '#9b7be8', pink: '#e56fa6', gray: '#8a877f', grey: '#8a877f', black: 'inherit', white: '#fff' };
 const TEX_SPACES = { ',': '0.17em', ':': '0.22em', ';': '0.28em', ' ': '0.25em', quad: '1em', qquad: '2em', '!': '-0.17em', enspace: '0.5em' };
 const xmlEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -97,6 +98,11 @@ function tex2mml(tex, display) {
     const variants = { mathbf: 'bold', boldsymbol: 'bold-italic', bm: 'bold-italic', mathrm: 'normal', mathit: 'italic', mathbb: 'double-struck', mathcal: 'script', mathscr: 'script', mathfrak: 'fraktur', mathsf: 'sans-serif', mathtt: 'monospace' };
     if (variants[c]) { const inner = group(); return inner.replace(/<mi>/g, `<mi mathvariant="${variants[c]}">`).replace(/<mn>/g, `<mn mathvariant="${variants[c]}">`); }
     if (TEX_ACCENTS[c]) { const a = group(); return `<mover accent="true">${a}${mo(TEX_ACCENTS[c], ' stretchy="true"')}</mover>`; }
+    // Emphasis used in derivations: \color{teal}{x}, \textcolor{c}{x}, \boxed{x}, \cancel{x}, \bcancel{x}, \highlight{x}
+    if (c === 'color' || c === 'textcolor') { const col = rawGroup().replace(/[^#\w]/g, ''); return `<mrow style="color:${TEX_COLORS[col] || col}">${group()}</mrow>`; }
+    if (c === 'boxed' || c === 'fbox') return `<mrow class="tex-boxed" style="border:2px solid currentColor;padding:.15em .3em;border-radius:.2em">${group()}</mrow>`;
+    if (c === 'cancel' || c === 'bcancel' || c === 'xcancel') return `<mrow class="tex-cancel ${c}">${group()}</mrow>`;
+    if (c === 'highlight' || c === 'colorbox') { if (c === 'colorbox') rawGroup(); return `<mrow class="tex-hl">${group()}</mrow>`; }
     if (c === 'underline') return `<munder>${group()}${mo('_')}</munder>`;
     if (c === 'overbrace' || c === 'underbrace') { const a = group(); return c === 'overbrace' ? `<mover>${a}${mo('⏞', ' stretchy="true"')}</mover>` : `<munder>${a}${mo('⏟', ' stretchy="true"')}</munder>`; }
     if (c === 'left') { const o = delim(); const r = seq('\\right'); p++; const cl = delim(); return `<mrow>${o ? mo(o, ' stretchy="true"') : ''}${r}${cl ? mo(cl, ' stretchy="true"') : ''}</mrow>`; }
