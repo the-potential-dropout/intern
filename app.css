@@ -707,3 +707,24 @@ main.composer-full .attachments{grid-row:1}
 .about-row{font-size:13.5px;margin:2px 0 6px}
 .about-links{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 .ai-tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--hover);color:var(--muted);margin-right:6px;vertical-align:1px}
+/* resources help (resources.js) */
+.res-help{display:inline-grid;place-items:center;width:16px;height:16px;margin-left:6px;border-radius:50%;border:1px solid var(--border-strong);font-size:10.5px;font-weight:700;line-height:1;color:var(--muted);vertical-align:1px;cursor:pointer}
+.res-help:hover,.res-help.on{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
+.res-info{margin:8px 0 4px;padding:10px 11px;border-radius:10px;background:var(--raised);border:1px solid var(--border);font-size:12.5px;line-height:1.5;color:var(--muted)}
+.res-info p{margin:0 0 7px}
+.res-info b{color:var(--text);font-weight:600}
+.res-live{display:flex;align-items:center;gap:7px;margin:10px 0 6px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--faint)}
+.res-live-dot{width:7px;height:7px;border-radius:50%;background:#2fb36a;box-shadow:0 0 0 0 rgba(47,179,106,.5);animation:resPulse 2s infinite}
+@keyframes resPulse{0%{box-shadow:0 0 0 0 rgba(47,179,106,.5)}70%{box-shadow:0 0 0 6px rgba(47,179,106,0)}100%{box-shadow:0 0 0 0 rgba(47,179,106,0)}}
+.res-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.res-list li{padding:5px 7px;border-radius:7px}
+.res-list li.role-model,.res-list li.role-intern,.res-list li.role-agent,.res-list li.role-image,.res-list li.role-ollama{background:var(--accent-soft)}
+.res-li-top{display:flex;justify-content:space-between;gap:8px}
+.res-name{color:var(--text);font-weight:500;min-width:0;overflow-wrap:anywhere}
+.res-count{color:var(--faint);font-weight:400;font-size:11px}
+.res-val{color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+.res-detail{font-size:11.5px;color:var(--faint);overflow-wrap:anywhere}
+.res-mini{height:3px;border-radius:2px;background:var(--border);margin-top:4px;overflow:hidden}
+.res-mini i{display:block;height:100%;background:var(--accent);border-radius:2px}
+.res-wait{display:flex;gap:8px;align-items:center;color:var(--faint)}
+.res-foot{margin-top:8px;font-size:11px;color:var(--faint)}

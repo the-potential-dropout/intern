@@ -69,6 +69,7 @@ static partial class OllamaChat
         // Only our own page may call this (blocks other websites from touching your chats).
         string origin = req.Headers["Origin"];
         if (req.Headers["X-OllamaChat"] != "1" || (origin != null && origin != Url.TrimEnd('/'))) { res.StatusCode = 403; return; }
+        if (path == "/api/system/top") { UsageApi(ctx); return; }
         if (path == "/api/system" || path == "/api/agent/routes" || path == "/api/agent/context" || path == "/api/agent/route") { RouteApi(ctx, path); return; }
         if (path.StartsWith("/api/agent/") || path == "/api/pick-folder") { AgentApi(ctx, path); return; }
         if (path.StartsWith("/api/pdf/") || path == "/api/save" || path.StartsWith("/api/vendor/")) { FilesApi(ctx, path); return; }

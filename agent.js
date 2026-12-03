@@ -462,8 +462,13 @@ function renderPanel() {
   if (sy.ramTotal) {
     // Turquoise when idle, sliding through green, yellow and orange to red as usage nears 100%.
     const usageColor = p => `hsl(${Math.round(174 * (1 - Math.pow(p / 100, 1.2)))} 72% 46%)`;
-    const bar = (used, total, label, extra) => { const p = Math.min(100, Math.round(used / total * 100)); return `<div class="res"><div class="res-row"><span>${label}</span><span>${extra ? `${extra} · <b>${p}%</b>` : `<b>${p}%</b>`}</span></div><div class="bar"><i style="width:${p}%;background:${usageColor(p)}"></i></div></div>`; };
-    html += sec('Resources', `<div class="ctx">${bar(sy.ramTotal - sy.ramFree, sy.ramTotal, 'Memory (RAM)', `${((sy.ramTotal - sy.ramFree) / 1073741824).toFixed(1)} of ${(sy.ramTotal / 1073741824).toFixed(0)} GB`)}${sy.vramTotal ? bar(sy.vramUsed, sy.vramTotal, 'Graphics memory', `${(sy.vramUsed / 1073741824).toFixed(1)} of ${(sy.vramTotal / 1073741824).toFixed(0)} GB`) : ''}${sy.cpuLoad != null ? bar(sy.cpuLoad, 100, 'Processor') : ''}${sy.gpuLoad != null ? bar(sy.gpuLoad, 100, 'Graphics card') : ''}</div>`);
+    // Each bar has a "?" that explains it and lists what's using it live (resources.js).
+    const bar = (key, used, total, label, extra) => {
+      const p = Math.min(100, Math.round(used / total * 100)), open = typeof Res !== 'undefined' && Res.open === key;
+      const help = typeof RES_INFO !== 'undefined' ? `<button class="res-help${open ? ' on' : ''}" data-res="${key}" title="What is this, and what's using it?" aria-expanded="${open}">?</button>` : '';
+      return `<div class="res${open ? ' open' : ''}"><div class="res-row"><span>${label}${help}</span><span>${extra ? `${extra} · <b>${p}%</b>` : `<b>${p}%</b>`}</span></div><div class="bar"><i style="width:${p}%;background:${usageColor(p)}"></i></div>${open ? resInfoHtml(key, sy) : ''}</div>`;
+    };
+    html += sec('Resources', `<div class="ctx">${bar('ram', sy.ramTotal - sy.ramFree, sy.ramTotal, 'Memory (RAM)', `${((sy.ramTotal - sy.ramFree) / 1073741824).toFixed(1)} of ${(sy.ramTotal / 1073741824).toFixed(0)} GB`)}${sy.vramTotal ? bar('vram', sy.vramUsed, sy.vramTotal, 'Graphics memory', `${(sy.vramUsed / 1073741824).toFixed(1)} of ${(sy.vramTotal / 1073741824).toFixed(0)} GB`) : ''}${sy.cpuLoad != null ? bar('cpu', sy.cpuLoad, 100, 'Processor') : ''}${sy.gpuLoad != null ? bar('gpu', sy.gpuLoad, 100, 'Graphics card') : ''}</div>`);
   }
   if (mode === 'agent' && Agent.routes) {
     const r = Agent.routes, roleName = { build: 'Main work', explore: 'Explore subagent', general: 'General subagent', title: 'Titles', summary: 'Summaries', compaction: 'Compaction' };
