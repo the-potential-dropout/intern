@@ -54,8 +54,7 @@ $('#bookGo').onclick = () => {
 
 /* ---------- the pipeline ---------- */
 async function makeAudiobook(cfg) {
-  if (state.streaming) { toast('Wait for the current reply to finish'); return; }
-  let chat = current(); if (!chat || chat.mode === 'agent') { newChat('chat'); chat = current(); }
+  let chat = current(); if (!chat || chat.mode === 'agent' || runOf(chat.id)) { newChat('chat'); chat = current(); }   // runs alongside other chats
   const source = cfg.useChat ? chatSourceText(chat) : '';
   const title = cfg.topic || chat.title;
   const user = { role: 'user', content: `🎧 Make a ${cfg.minutes}-minute audiobook: ${title}` };
@@ -63,10 +62,14 @@ async function makeAudiobook(cfg) {
   if (!chat.messages.length) chat.title = 'Audiobook: ' + title.slice(0, 40);
   chat.messages.push(user, m); chat.updated = Date.now();
   const ctrl = new AbortController();
-  state.streaming = { chatId: chat.id, msg: m, ctrl };
+  const run = startRun(chat, { msg: m, ctrl });
   renderSidebar(); renderThread();
   const key = settings.chatModel, paint = () => schedulePaint(chat, m);
+  let job = null; const steerAll = [];
+  // Each writing step uses the steering notes so far; a note sent mid-step redoes that step with it.
+  const write = (system, prompt) => withSteer(run, async (sig, notes) => { const r = await llmComplete(key, [{ role: 'system', content: system }, { role: 'user', content: prompt() + steerNote(steerAll.concat(notes)) }], sig); steerAll.push(...notes); return r; });
   try {
+    job = await jobAcquire({ kind: 'book', model: key && key.startsWith('ollama:') ? key : null, chatId: chat.id }, ctrl.signal, (n, j) => { m.progress = waitText(n, j); paint(); });
     // 1. Research
     let research = '';
     if (cfg.web) {
@@ -82,13 +85,15 @@ async function makeAudiobook(cfg) {
     for (let i = 0; i < outline.length; i++) {
       m.progress = `Writing the script: part ${i + 1} of ${outline.length}…`; paint();
       const prev = m.book.lines.slice(-6).map(l => `${l.who === 'A' ? cfg.nameA : cfg.nameB}: ${l.text}`).join('\n');
-      const raw = await llmComplete(key, [{ role: 'system', content: scriptSystem(cfg) }, { role: 'user', content: sectionPrompt(cfg, title, outline, i, Math.round(words / outline.length), prev, source, research) }], ctrl.signal);
+      const raw = await write(scriptSystem(cfg), () => sectionPrompt(cfg, title, outline, i, Math.round(words / outline.length), prev, source, research));
       m.book.lines.push(...parseScript(raw, cfg));
       paint();
     }
     if (!m.book.lines.length) throw new Error('The model didn\'t write a usable script. Try again or pick another model.');
-    // 3. Voices
+    // 3. Voices: hand the writing model's slot back, and wait for room for the voice model
+    jobRelease(job); job = null; run.steerable = false;
     m.book.status = 'recording';
+    job = await jobAcquire({ kind: 'voice', model: speechModel() ? 'ollama:' + speechModel() : null, chatId: chat.id }, ctrl.signal, (n, j) => { m.progress = waitText(n, j); paint(); });
     const clips = [];
     for (let i = 0; i < m.book.lines.length; i++) {
       if (ctrl.signal.aborted) throw new DOMException('Aborted', 'AbortError');
@@ -109,7 +114,8 @@ async function makeAudiobook(cfg) {
     if (e.name === 'AbortError') m.stopped = true; else m.error = 'Couldn\'t make the audiobook: ' + e.message;
     m.book.status = 'failed';
   } finally {
-    m.progress = ''; state.streaming = null; chat.updated = Date.now();
+    jobRelease(job);
+    m.progress = ''; chat.updated = Date.now(); endRun(chat.id, run);
     await Store.put(chat); repaint(chat, m); renderSidebar(); updateChrome();
   }
 }
@@ -193,7 +199,7 @@ async function mixEpisode(clips) {
 
 /* ---------- showing an audiobook in the chat ---------- */
 function renderBook(m) {
-  const b = m.book, cfg = b.cfg, live = state.streaming && state.streaming.msg === m;
+  const b = m.book, cfg = b.cfg, live = isLive(m);
   const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   let html = `<div class="book"><div class="book-head"><div class="book-art">${I.book}</div><div><div class="book-title">${esc(b.title)}</div><div class="book-meta">${bookSolo(cfg) ? esc(cfg.nameA) : `${esc(cfg.nameA)} &amp; ${esc(cfg.nameB)}`} · ${esc(STYLES[cfg.style].label)} · ${b.seconds ? fmt(b.seconds) : `~${cfg.minutes} min`} · <span class="ai-tag" title="Synthetic voices made by an AI model. Disclose this where required when sharing.">AI-generated voices</span></div></div></div>`;
   if (b.status === 'done' && b.url) html += `<audio class="book-audio" controls preload="metadata" src="${esc(b.url)}"></audio><div class="book-actions"><button class="btn small primary" data-act="book-dl">${I.download}<span>Download</span></button><button class="btn small" data-act="book-reveal">${I.folder}<span>Show file</span></button><button class="btn small" data-act="book-video" title="Turn this episode into an animated explainer video, timed to this audio">${I.film || ''}<span>Make it a video</span></button></div>`;

@@ -22,6 +22,32 @@ static partial class OllamaChat
         catch (Exception e) { ctx.Response.StatusCode = 500; Send(ctx.Response, Json.Serialize(new Dictionary<string, object> { { "error", e.Message } }), "application/json"); }
     }
 
+    /* Settings → Simultaneous generations: how many requests Ollama runs at once on one model (each gets an equal
+       share of the processor and graphics card). Saved as the OLLAMA_NUM_PARALLEL setting for your Windows account;
+       Ollama is restarted so it takes effect. */
+    static void ParallelApi(HttpListenerContext ctx)
+    {
+        var res = ctx.Response; int n;
+        if (ctx.Request.HttpMethod != "POST") {
+            string cur = Environment.GetEnvironmentVariable("OLLAMA_NUM_PARALLEL", EnvironmentVariableTarget.User) ?? "";
+            Send(res, Json.Serialize(new Dictionary<string, object> { { "parallel", cur } }), "application/json"); return;
+        }
+        if (!int.TryParse(ctx.Request.QueryString["n"], out n) || n < 1 || n > 4) { res.StatusCode = 400; return; }
+        Environment.SetEnvironmentVariable("OLLAMA_NUM_PARALLEL", n.ToString(), EnvironmentVariableTarget.User);
+        foreach (var name in new[] { "ollama app", "ollama" }) foreach (var p in Process.GetProcessesByName(name)) { try { p.Kill(); p.WaitForExit(4000); } catch { } }
+        string app = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Ollama", "ollama app.exe");
+        try {
+            if (File.Exists(app)) {
+                // Started fresh so it reads the new setting (a child process would inherit Intern's old environment).
+                var psi = new ProcessStartInfo(app) { UseShellExecute = false };
+                psi.EnvironmentVariables["OLLAMA_NUM_PARALLEL"] = n.ToString();
+                foreach (var k in new[] { "OLLAMA_FLASH_ATTENTION", "OLLAMA_KV_CACHE_TYPE" }) { string v = Environment.GetEnvironmentVariable(k, EnvironmentVariableTarget.User); if (v != null) psi.EnvironmentVariables[k] = v; }
+                Process.Start(psi);
+            }
+        } catch { }
+        res.StatusCode = 204;
+    }
+
     static Dictionary<int, ProcInfo> ProcessTable()
     {
         var t = new Dictionary<int, ProcInfo>();

@@ -292,7 +292,7 @@ function renderSidebar() {
   if (q) { if (!chats.length) list.innerHTML = '<div class="empty-list" id="noMatch">No exact matches.</div>'; scheduleMeaningSearch(); }
 }
 function chatItemHtml(c) {
-  const busy = state.streaming && state.streaming.chatId === c.id;
+  const busy = state.runs.has(c.id) || (state.queues && state.queues.has(c.id));
   return `<div class="chat-item${c.id === state.currentId ? ' active' : ''}" data-id="${c.id}">
       <button class="title" data-act="open" title="${esc(c.title)}${c.dir ? '\n' + esc(c.dir) : ''}">${c.mode === 'agent' ? I.terminal : ''}<span>${esc(c.title)}</span></button>
       ${busy ? '<span class="streaming-dot"></span>' : `<span class="tools"><button data-act="reveal" title="Show chat file">${I.folder}</button><button data-act="rename" title="Rename">${I.edit}</button><button data-act="delete" title="Delete">${I.trash}</button></span>`}
@@ -415,7 +415,7 @@ function msgNode(chat, m, i) {
   return el;
 }
 function updateAssistant(el, chat, m) {
-  const live = state.streaming && state.streaming.msg === m;
+  const live = isLive(m);
   const det = el.querySelector('.think');
   if (m.thinking) {
     det.hidden = false;
@@ -449,7 +449,7 @@ function updateAssistant(el, chat, m) {
     if (live || !content.querySelector('.book-audio')) content.innerHTML = steps + renderBook(m);
   } else if (m.content) content.innerHTML = steps + linkCitations(md(m.content), m);
   else content.innerHTML = steps + (live && !m.thinking && !m.progress ? '<div class="dots"><i></i><i></i><i></i></div>' : '');
-  el.querySelector('.extra').innerHTML = m.error ? `<div class="err">${esc(m.error)}</div>` : m.stopped ? '<div class="stopped">Stopped</div>' : '';
+  el.querySelector('.extra').innerHTML = (m.steers && m.steers.length ? `<div class="steers">${m.steers.map(t => `<span>↪ Steered: ${esc(t)}</span>`).join('')}</div>` : '') + (m.error ? `<div class="err">${esc(m.error)}</div>` : m.stopped ? '<div class="stopped">Stopped</div>' : '');
   el.querySelector('.actions').style.visibility = live ? 'hidden' : '';
   const xl = el.querySelector('[data-act=xlsx-all]');
   if (xl) xl.hidden = live || !(/```\s*(csv|tsv)/i.test(m.content) || /\n\s*\|?\s*:?-{2,}/.test(m.content));
@@ -511,7 +511,7 @@ $('#lightbox').onclick = e => {
 };
 
 function startEdit(node, chat, i) {
-  if (state.streaming) { toast('Wait for the reply to finish first'); return; }
+  if (state.streaming) { toast('Wait for the reply in this chat to finish first'); return; }
   const m = chat.messages[i];
   const box = document.createElement('div'); box.className = 'edit-box';
   box.innerHTML = `<textarea></textarea><div class="row"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="send">Send</button></div>`;
@@ -654,6 +654,8 @@ function updateChrome() {
   $('#modelName').textContent = name; $('#modelTag').hidden = !tag; $('#modelTag').textContent = tag;
   const send = $('#sendBtn');
   send.innerHTML = busy ? I.stop : I.up; send.title = busy ? 'Stop (Esc)' : 'Send (Enter)';
+  const typed = !!input.value.trim(); $('#queueBtn').hidden = $('#steerBtn').hidden = !(busy && typed);
+  if (typeof renderQueue === 'function') renderQueue();
   const pending = state.attachments.some(a => a.status === 'reading' || (a.kind === 'folder' && a.files.some(f => f.status === 'reading')));
   const hasModel = mode === 'agent' ? !!agentModel() : !!settings.chatModel;
   send.disabled = !busy && (pending || !hasModel || (!input.value.trim() && !state.attachments.length));
@@ -682,9 +684,11 @@ input.addEventListener('input', () => { autoGrow(); updateChrome(); });
 input.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.isComposing) return;
   const full = $('#main').classList.contains('composer-full');   // full-screen editor: Enter = new line, Ctrl+Enter = send
-  if (full ? e.ctrlKey : !e.shiftKey) { e.preventDefault(); if (!state.streaming && !$('#sendBtn').disabled) send(); }
+  if (full ? e.ctrlKey : !e.shiftKey) { e.preventDefault(); if (state.streaming) { if (e.altKey) steerFromInput(); else queueFromInput(); } else if (!$('#sendBtn').disabled) send(); }
 });
 $('#sendBtn').onclick = () => state.streaming ? stopCurrent() : send();
+$('#queueBtn').onclick = () => queueFromInput();
+$('#steerBtn').onclick = () => steerFromInput();
 $('#thinkBtn').onclick = () => { settings.think = !settings.think; saveSettings(); updateChrome(); toast(settings.think ? 'Thinking on: slower, but better for hard questions' : 'Thinking off'); };
 $('#modeSeg').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.mode !== chatMode()) { setMode(b.dataset.mode); refreshCaps(); } };
 const CHAT_SUGGEST = ['Summarize a PDF for me', 'Make a spreadsheet of my monthly budget', 'Design a one-page HTML report', 'Draw a simple logo as SVG'];
@@ -699,10 +703,24 @@ function stopCurrent() {
 async function send() {
   const text = input.value.trim();
   const atts = state.attachments.filter(a => a.status !== 'error');
-  if ((!text && !atts.length) || state.streaming) return;
+  if (!text && !atts.length) return;
+  if (state.streaming) return queueFromInput();   // this chat is busy: queue it (other chats can run at the same time)
   if (!atts.length && rememberQuick(text)) { input.value = ''; autoGrow(); updateChrome(); return; }
   let chat = current(); if (!chat) { newChat(); chat = current(); }
   input.value = ''; autoGrow(); clearAttachments();
+  return sendTo(chat, text, atts);
+}
+/* While this chat is busy: queue the message for later, or use it to steer what's being written now. */
+function queueFromInput() {
+  const text = input.value.trim(), atts = state.attachments.filter(a => a.status !== 'error'); if (!text && !atts.length) return;
+  input.value = ''; autoGrow(); clearAttachments(); updateChrome(); queueMessage(current(), text, atts);
+}
+function steerFromInput() {
+  const text = input.value.trim(); if (!text) return;
+  input.value = ''; autoGrow(); updateChrome(); steerRun(state.currentId, text); renderQueue();
+}
+/* Sends a message in a given chat (also used to run queued messages in chats you're not looking at). */
+async function sendTo(chat, text, atts) {
   if (state.imageMode && text && chat.mode !== 'agent') return sendImage(chat, text);
   if (chat.mode === 'agent') return sendAgent(chat, text, atts);
   if (!settings.chatModel) return;
@@ -764,11 +782,10 @@ async function generate(chat) {
   const [name] = modelLabel();
   const msg = { role: 'assistant', content: '', thinking: '', model: key, modelName: name, started: Date.now() };
   chat.messages.push(msg);
-  const ctrl = new AbortController();
-  state.streaming = { ctrl, chatId: chat.id, msg };
+  const run = startRun(chat, { ctrl: new AbortController(), msg });
   if (chat.id === state.currentId) { $('#thread').appendChild(msgNode(chat, msg, chat.messages.length - 1)); markLast(); toBottom(); }
-  renderSidebar(); updateChrome();
   const user = chat.messages[chat.messages.length - 2];
+  let job = null;
   try {
     // Auto: choose the model for this message (task, images, what fits in memory right now).
     if (key === 'auto') {
@@ -776,22 +793,46 @@ async function generate(chat) {
       const r = await routeChat(chat); key = r.key; msg.model = key; msg.route = r.why;
       msg.modelName = 'Auto → ' + key.slice(7); state.caps = await capsOf(key); msg.progress = '';
     }
+    // Wait for room: other chats, podcasts or videos may be using the model or the memory right now.
+    job = await jobAcquire({ kind: 'chat', model: key.startsWith('ollama:') ? key : null, chatId: chat.id, title: chat.title }, run.ctrl.signal,
+      (n, j) => { msg.progress = waitText(n, j); schedulePaint(chat, msg); });
+    msg.progress = ''; schedulePaint(chat, msg);
     // Turn attached files into something the model can read (condensing very large ones part by part).
     if (user && user.pendingDocs && user.pendingDocs.length) {
-      await prepareDocs(user, key, ctrl.signal, p => { msg.progress = p; schedulePaint(chat, msg); });
+      await prepareDocs(user, key, run.ctrl.signal, p => { msg.progress = p; schedulePaint(chat, msg); });
       msg.progress = ''; await Store.put(chat);
     }
     const { messages, trimmed } = buildHistory(chat, key, chat.messages.length - 1);
     msg.trimmed = trimmed;
-    if (key.startsWith('lms:')) await streamLms(key.slice(4), messages, msg, ctrl, () => schedulePaint(chat, msg));
-    else if ((webOn() || pluginToolDefs().length) && state.caps.tools) await streamOllamaWithWeb(ollamaRunName(key.slice(7)), messages, msg, ctrl, () => schedulePaint(chat, msg));
-    else await streamOllama(ollamaRunName(key.slice(7)), messages, msg, ctrl, () => schedulePaint(chat, msg));
+    // Steering: a note sent while answering stops this attempt and continues the same answer with the note.
+    let turn = messages;
+    for (;;) {
+      const attempt = new AbortController(), onStop = () => attempt.abort();
+      run.ctrl.signal.addEventListener('abort', onStop); run.onSteer = () => attempt.abort();
+      try {
+        if (key.startsWith('lms:')) await streamLms(key.slice(4), turn, msg, attempt, () => schedulePaint(chat, msg));
+        else if ((webOn() || pluginToolDefs().length) && state.caps.tools) await streamOllamaWithWeb(ollamaRunName(key.slice(7)), turn, msg, attempt, () => schedulePaint(chat, msg));
+        else await streamOllama(ollamaRunName(key.slice(7)), turn, msg, attempt, () => schedulePaint(chat, msg));
+        break;
+      } catch (e) {
+        if (e.name === 'AbortError' && !run.ctrl.signal.aborted && run.steering.length) {
+          const notes = takeSteer(run);
+          const sofar = msg.content.trim(), thought = (msg.thinking || '').trim();
+          turn = messages.concat(sofar ? [{ role: 'assistant', content: sofar }] : [], [{ role: 'user', content:
+            `(While you were ${sofar ? 'answering' : 'thinking'}, I added: ${notes.join(' / ')}. ${sofar ? 'Continue your answer from exactly where you stopped, taking this into account. Do not repeat what you already wrote.' : 'Take this into account and answer my previous message.'}${!sofar && thought ? ' Your thinking so far: ' + thought.slice(-2500) : ''})` }]);
+          if (sofar && !/\s$/.test(msg.content)) msg.content += ' ';
+          continue;
+        }
+        throw e;
+      } finally { run.ctrl.signal.removeEventListener('abort', onStop); run.onSteer = null; }
+    }
   } catch (e) {
     if (e.name === 'AbortError') msg.stopped = true;
     else msg.error = /Failed to fetch|NetworkError/.test(e.message) ? 'Lost connection to the model. Make sure Ollama / LM Studio is running, then click regenerate.' : e.message;
   } finally {
-    msg.progress = '';
-    state.streaming = null; chat.updated = Date.now();
+    jobRelease(job);
+    msg.progress = ''; chat.updated = Date.now();
+    endRun(chat.id, run);
     await Store.put(chat);
     repaint(chat, msg); renderSidebar(); updateChrome();
     if (!msg.error && !msg.stopped) { onReplyDone(chat, msg); autoGenerateImages(chat, msg); maybeCompact(chat, key); }

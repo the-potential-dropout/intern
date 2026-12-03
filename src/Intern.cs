@@ -70,6 +70,7 @@ static partial class OllamaChat
         string origin = req.Headers["Origin"];
         if (req.Headers["X-OllamaChat"] != "1" || (origin != null && origin != Url.TrimEnd('/'))) { res.StatusCode = 403; return; }
         if (path == "/api/system/top") { UsageApi(ctx); return; }
+        if (path == "/api/ollama/parallel") { ParallelApi(ctx); return; }
         if (path.StartsWith("/api/explainer/")) { ExplainerApi(ctx, path); return; }
         if (path == "/api/system" || path == "/api/agent/routes" || path == "/api/agent/context" || path == "/api/agent/route") { RouteApi(ctx, path); return; }
         if (path.StartsWith("/api/agent/") || path == "/api/pick-folder") { AgentApi(ctx, path); return; }

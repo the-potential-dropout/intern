@@ -170,6 +170,7 @@ static partial class OllamaChat
             int port; var l = new TcpListener(IPAddress.Loopback, 0); l.Start(); port = ((IPEndPoint)l.LocalEndpoint).Port; l.Stop();
             edge = Process.Start(new ProcessStartInfo(edgePath, "--headless=new --hide-scrollbars --mute-audio --no-first-run --no-default-browser-check --disable-extensions --disable-background-timer-throttling --disable-renderer-backgrounding --force-device-scale-factor=1" +
                 " --window-size=" + W + "," + H + " --remote-debugging-port=" + port + " \"--user-data-dir=" + profile + "\" about:blank") { UseShellExecute = false, CreateNoWindow = true });
+            try { edge.PriorityClass = ProcessPriorityClass.BelowNormal; } catch { }   // exporting never makes the computer sluggish
             string wsUrl = null;
             for (int i = 0; i < 100 && wsUrl == null; i++) {
                 Thread.Sleep(200);
@@ -199,6 +200,7 @@ static partial class OllamaChat
                     " -map 0:v" + (hasWav ? " -map 1:a -c:a aac -b:a 192k" : "") + (hasSubs ? " -map " + (hasWav ? 2 : 1) + ":s -c:s mov_text -metadata:s:s:0 language=eng -metadata:s:s:0 title=Captions" : "") +
                     " -vf scale=in_range=full:out_range=tv,format=yuv420p -c:v libx264 -preset medium -crf 18 -profile:v high -color_range tv -r " + fps + " -t " + dur.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " -movflags +faststart \"" + tmpOut + "\"";
                 ff = Process.Start(new ProcessStartInfo(ffPath, args) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardError = true });
+                try { ff.PriorityClass = ProcessPriorityClass.BelowNormal; } catch { }
                 var errText = new StringBuilder(); ff.ErrorDataReceived += (s, e) => { if (e.Data != null) lock (errText) errText.AppendLine(e.Data); }; ff.BeginErrorReadLine();
                 var stdin = ff.StandardInput.BaseStream;
                 for (int f = 0; f < j.Frames; f++) {

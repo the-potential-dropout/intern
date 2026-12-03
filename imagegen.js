@@ -57,6 +57,7 @@ async function startImage(chat, m, spec) {
   if (m.genErrors) delete m.genErrors[key];
   ImgGen.live[key] = { started: Date.now(), job: { status: 'queued' } }; repaintCards(key); schedulePanel();
   try {
+    ImgGen.live[key].gate = await jobAcquire({ kind: 'image', chatId: chat.id }, null, n => { ImgGen.live[key].job = { status: 'queued' }; repaintCards(key); });   // only when there's memory for the picture engine
     const { id } = await api('POST', '/api/image/generate', { prompt: spec.prompt, width: spec.width, height: spec.height, seed: spec.seed });
     ImgGen.live[key].id = id;
     for (;;) {
@@ -66,6 +67,7 @@ async function startImage(chat, m, spec) {
       if (j.status === 'error') throw new Error(j.error || 'Image generation failed');
     }
   } catch (e) { m.genErrors = m.genErrors || {}; m.genErrors[key] = e.message; }
+  if (ImgGen.live[key]) jobRelease(ImgGen.live[key].gate);
   delete ImgGen.live[key];
   await Store.put(chat); repaintCards(key); schedulePanel();
 }

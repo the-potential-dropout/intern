@@ -61,7 +61,7 @@ const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } 
 function linkCitations(html, m) {
   if (!m.sources || !m.sources.length) return html;
   // If the model didn't cite with [n], list the sources it actually used under the answer.
-  if (!/\[\d{1,2}\]/.test(m.content || '') && !(state.streaming && state.streaming.msg === m)) {
+  if (!/\[\d{1,2}\]/.test(m.content || '') && !isLive(m)) {
     const used = [...new Set((m.web || []).filter(s => !s.failed).flatMap(s => s.kind === 'read' ? s.sources : s.sources.slice(0, 3)))];
     const list = used.map(n => m.sources.find(s => s.n === n)).filter(Boolean);
     if (list.length) html += `<div class="src-footer"><span>Sources</span>${list.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.title)}">${esc(hostOf(s.url))}</a>`).join('')}</div>`;

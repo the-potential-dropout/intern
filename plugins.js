@@ -145,10 +145,10 @@ send = async function () {
   state.streaming = { chatId: chat.id, msg: reply, ctrl: new AbortController() }; renderSidebar(); renderThread();
   try {
     const r = await callPlugin(cmd.pid, 'command', name, args);
-    if (r && r.prompt) { chat.messages.pop(); chat.messages.pop(); state.streaming = null; input.value = String(r.prompt); renderThread(); return _sendForPlugins.apply(this, arguments); }
+    if (r && r.prompt) { chat.messages.pop(); chat.messages.pop(); state.runs.delete(chat.id); input.value = String(r.prompt); renderThread(); return _sendForPlugins.apply(this, arguments); }
     reply.content = r && r.reply != null ? String(r.reply) : typeof r === 'string' ? r : '```json\n' + JSON.stringify(r, null, 2) + '\n```';
   } catch (e) { reply.error = `/${name} failed: ${e.message}`; }
-  reply.progress = ''; state.streaming = null; await Store.put(chat); repaint(chat, reply); renderSidebar(); updateChrome();
+  reply.progress = ''; state.runs.delete(chat.id); await Store.put(chat); repaint(chat, reply); renderSidebar(); updateChrome();
 };
 
 /* ---------- Connectors & plugins page ---------- */

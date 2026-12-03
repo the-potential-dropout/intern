@@ -188,7 +188,7 @@ async function sendAgent(chat, text, atts) {
   const msg = { role: 'assistant', agent: true, parts: [], model: am.providerID + '/' + am.id, modelName: am.name, started: Date.now(), status: 'running', activity: 'Starting' };
   chat.messages.push(user, msg); chat.updated = Date.now();
   const ctrl = new AbortController();
-  state.streaming = { chatId: chat.id, msg, agent: true, ctrl };
+  const arun = { chatId: chat.id, msg, agent: true, ctrl }; state.runs.set(chat.id, arun);
   renderSidebar(); renderThread();
   // Only the timer text changes every second, so buttons (like Allow once) are never redrawn under your mouse.
   const tick = setInterval(() => {
@@ -213,7 +213,7 @@ async function sendAgent(chat, text, atts) {
     }
     await Store.put(chat);
     Agent.runs[chat.sessionId] = { chat, msg };
-    state.streaming.sid = chat.sessionId;
+    arun.sid = chat.sessionId;
     const files = (user.images || []).map((b, i) => ({ uri: `data:${mimeOf(b)};base64,${b}`, name: `image-${i + 1}` }));
     // Give the agent your saved memory at the start of a session, and again whenever it changes.
     const memo = memoryPrompt(), memHash = memoryHash();
@@ -251,7 +251,7 @@ async function finishRun(chat, msg, error, stopped) {
   msg.status = 'done'; msg.ended = Date.now(); msg.activity = ''; msg.notice = '';
   if (error) msg.error = error; if (stopped) msg.stopped = true;
   if (chat.sessionId) delete Agent.runs[chat.sessionId];
-  if (state.streaming && state.streaming.msg === msg) state.streaming = null;
+  for (const [id, r] of state.runs) if (r.msg === msg) endRun(id, r);
   if (chat.sessionId) await syncFromServer(chat, msg);
   msg.parts.filter(p => p.kind === 'permission' && p.status === 'pending').forEach(p => p.status = 'expired');
   chat.updated = Date.now(); await Store.put(chat);
@@ -439,7 +439,7 @@ async function loadBackground() {
   await Promise.all(tasks); schedulePanel();
 }
 setInterval(() => { if ($('#app').classList.contains('panel-open') && !document.hidden) loadBackground(); }, 5000);
-setInterval(() => { if (state.streaming && $('#app').classList.contains('panel-open')) schedulePanel(); }, 1000);
+setInterval(() => { if ((state.runs.size || (typeof Jobs !== 'undefined' && Jobs.list.length)) && $('#app').classList.contains('panel-open')) schedulePanel(); }, 1000);
 
 function renderPanel() {
   if (!$('#app').classList.contains('panel-open')) return;
@@ -449,7 +449,13 @@ function renderPanel() {
   let html = '';
   // Running now: everything happening in the background
   const bg = [];
-  if (state.streaming) { const c = state.chats.find(x => x.id === state.streaming.chatId), m = state.streaming.msg; bg.push({ name: m.agent ? `Agent: ${m.activity || 'working'}` : (m.progress || 'Writing a reply'), tag: c ? c.title.slice(0, 24) : '', since: m.started }); }
+  // Every chat, podcast, video and export running now, then everything waiting for room on this computer
+  for (const [cid, r] of state.runs) { const c = state.chats.find(x => x.id === cid), m = r.msg; if (!m) continue; bg.push({ name: m.agent ? `Agent: ${m.activity || 'working'}` : m.book ? `Audiobook: ${m.progress || 'working'}` : m.explainer ? `Video: ${m.progress || 'working'}` : (m.progress || 'Writing a reply'), tag: c ? c.title.slice(0, 24) : '', since: m.started }); }
+  if (typeof Jobs !== 'undefined') {
+    Jobs.list.filter(j => j.kind === 'export' && j.state === 'running').forEach(j => { const c = state.chats.find(x => x.id === j.chatId); bg.push({ name: 'Exporting a video to MP4', tag: c ? c.title.slice(0, 24) : 'MP4', since: j.startedAt }); });
+    Jobs.list.filter(j => j.state === 'queued').forEach((j, i) => { const c = state.chats.find(x => x.id === j.chatId); bg.push({ name: `Queued ${i + 1}: ${({ chat: 'reply', book: 'audiobook', video: 'video', voice: 'narration', image: 'picture', export: 'MP4 export' })[j.kind] || j.kind}${c ? ' · ' + c.title.slice(0, 28) : ''}`, tag: 'waiting for room', idle: true }); });
+  }
+  for (const [cid, q] of (state.queues || new Map())) { const c = state.chats.find(x => x.id === cid); q.forEach(x => bg.push({ name: `Queued message: ${x.text.slice(0, 60)}`, tag: c ? c.title.slice(0, 24) : '', idle: true })); }
   state.attachments.filter(a => a.status === 'reading').forEach(a => bg.push({ name: `Reading ${a.name}`, tag: a.kind.toUpperCase() }));
   (Agent.bg.sessions || []).forEach(s => { if (!chat || s.id !== chat.sessionId) bg.push({ name: `Agent session: ${s.title || s.id}`, tag: 'OpenCode', since: s.time && s.time.busy }); });
   (Agent.bg.shells || []).forEach(s => bg.push({ name: `Command: ${s.command || s.title || s.id}`, tag: s.status || 'shell', since: s.time && (s.time.started || s.time.created) }));

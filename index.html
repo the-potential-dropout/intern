@@ -46,6 +46,7 @@
       <button class="to-bottom" id="toBottom" title="Scroll to bottom"></button>
       <div class="composer-wrap">
         <div class="menu slash-menu" id="slashMenu" hidden></div>
+        <div class="queue-bar" id="queueBar" hidden></div>
         <div class="composer" id="composer">
           <div class="attachments" id="attachments"></div>
           <textarea id="input" rows="1" placeholder="Message Intern" autofocus></textarea>
@@ -65,6 +66,7 @@
             <div class="spacer"></div>
             <button class="tool-btn" id="symBtn" title="Math symbols (Ctrl+Shift+S): search by name, meaning or shape, like lambda, for all or squiggly line"></button>
             <button class="tool-btn" id="expandBtn"></button>
+            <button class="tool-btn run-btn" id="queueBtn" hidden title="Queue it: sent when the current reply finishes (Enter)">Queue</button><button class="tool-btn run-btn steer" id="steerBtn" hidden title="Steer the reply being written right now (Alt+Enter)">Steer</button>
             <button class="send" id="sendBtn" title="Send (Enter)" disabled></button>
           </div>
         </div>
@@ -96,6 +98,10 @@
       <div class="field"><label for="ctxSel">Context window (how much the AI can keep in mind)</label>
         <select id="ctxSel"><option value="32768">32K tokens (fastest, about 25 pages)</option><option value="65536">64K tokens (about 50 pages)</option><option value="131072">128K tokens (about 100 pages)</option><option value="262144">256K tokens (gemma4's maximum, about 200 pages)</option></select>
         <div class="help">Measured on this computer: gemma4 fits even at 256K (about 24 GB of RAM with the compressed KV cache; above 128K Intern runs the model on the processor only, because the graphics card runs out of memory), but bigger windows take longer to read and leave less room for other models. Files and chats bigger than the window are still handled by searching, condensing and compacting.</div>
+      </div>
+      <div class="field"><label for="parSel">Simultaneous generations</label>
+        <select id="parSel"></select>
+        <div class="help" id="parHelp">How many chats, podcasts and videos can write at the same time on one model. They share this computer's processor and graphics card, so two at once each run at about half speed. Anything that doesn't fit in memory waits in a queue, so the computer never gets overloaded.</div>
       </div>
       <div class="field"><label>Voice</label>
         <div class="path-row"><select id="voiceSel"></select></div>
@@ -267,6 +273,7 @@
 <script src="/explainer-colors.js"></script>
 <script src="/explainer.js"></script>
 <script src="/explainer-style.js"></script>
+<script src="/jobs.js"></script>
 <script src="/phone.js"></script>
 <script src="/legal.js"></script>
 <script src="/demo.js"></script>

@@ -853,3 +853,16 @@ main.composer-full .attachments{grid-row:1}
 .exst label.exvis-opt{display:flex!important;flex-direction:row!important;align-items:center!important;margin:0!important;font-weight:400!important;color:var(--text)!important}
 .exst label.exck{display:flex!important;flex-direction:row!important;font-weight:400!important;color:var(--text)!important;margin:8px 0!important}
 .exst .exvis-opt>span:last-child{display:flex;flex-direction:column}
+/* concurrent runs: queue bar, Queue / Steer buttons, steering notes (jobs.js) */
+.queue-bar{max-width:800px;margin:0 auto 8px;display:flex;flex-direction:column;gap:6px}
+.queue-bar[hidden]{display:none}
+.queue-bar .qi{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 12px;border:1px dashed var(--border-strong);border-radius:12px;background:var(--surface);font-size:13px}
+.queue-bar .ql{font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.04em;flex:none}
+.queue-bar .qt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.queue-bar button{font-size:12px;padding:4px 8px;border-radius:7px;color:var(--muted)}
+.queue-bar button:hover{background:var(--hover);color:var(--text)}
+.run-btn{font-size:12.5px;font-weight:600;padding:0 12px!important;width:auto!important;border-radius:999px!important;border:1px solid var(--border-strong)}
+.run-btn.steer{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.run-btn[hidden]{display:none!important}
+.steers{display:flex;flex-direction:column;gap:4px;margin:6px 0}
+.steers span{font-size:12.5px;color:var(--accent);background:var(--accent-soft);border-radius:8px;padding:4px 10px;align-self:flex-start}

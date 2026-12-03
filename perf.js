@@ -43,7 +43,7 @@ async function warmModel(name) {
 }
 /* Pre-load whatever the next message is likely to use, as soon as you start typing. */
 async function warmForTyping() {
-  if (chatMode() === 'agent' || state.streaming) return;
+  if (chatMode() === 'agent' || state.runs.size) return;
   let key = settings.chatModel;
   if (key === 'auto' && typeof routeChat === 'function') {
     const fake = { messages: [...(current() ? current().messages : []), { role: 'user', content: input.value, images: state.attachments.filter(a => a.kind === 'image').map(() => 'x') }, { role: 'assistant' }] };

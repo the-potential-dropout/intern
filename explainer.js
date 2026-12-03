@@ -211,8 +211,7 @@ async function exPictures(p, max, signal, progress) {
 
 /* ---------- the pipeline ---------- */
 async function makeExplainer(cfg) {
-  if (state.streaming) { toast('Wait for the current reply to finish'); return; }
-  let chat = current(); if (!chat || chat.mode === 'agent') { newChat('chat'); chat = current(); }
+  let chat = current(); if (!chat || chat.mode === 'agent' || runOf(chat.id)) { newChat('chat'); chat = current(); }   // runs alongside other chats
   const source = cfg.useChat ? chatSourceText(chat) : '', title = cfg.topic || chat.title;
   const fmtLabel = cfg.format === 'v' ? 'vertical' : cfg.format === 's' ? 'square' : 'horizontal', lenLabel = (EX_LENGTHS.find(x => x[0] === cfg.seconds) || [0, cfg.seconds + ' s'])[1];
   const user = { role: 'user', content: `🎬 Make a ${lenLabel} ${fmtLabel} explainer video: ${title}` };
@@ -220,21 +219,26 @@ async function makeExplainer(cfg) {
   const m = { role: 'assistant', content: '', explainer: { id, title, status: 'writing', format: cfg.format, seconds: cfg.seconds }, modelName: 'Explainer video', started: Date.now() };
   if (!chat.messages.length) chat.title = 'Explainer: ' + title.slice(0, 40);
   chat.messages.push(user, m); chat.updated = Date.now();
-  const ctrl = new AbortController(); state.streaming = { chatId: chat.id, msg: m, ctrl };
+  const ctrl = new AbortController(), run = startRun(chat, { msg: m, ctrl });
   renderSidebar(); renderThread();
   const paint = (txt, pct) => { m.progress = txt; if (pct != null) m.explainer.pct = pct; schedulePaint(chat, m); };
+  let job = null;
+  const wait = (spec, pct) => jobAcquire({ ...spec, chatId: chat.id }, ctrl.signal, (n, j) => paint(waitText(n, j), pct));
   try {
+    job = await wait({ kind: 'video', model: 'ollama:' + await exPickModel() }, 4);
     let research = '';
     if (cfg.web) { paint('Researching the topic on the web…', 3); research = (await runWebTool('web_search', { query: title }, m, ctrl.signal)).slice(0, 6000); }
     paint('Writing the script and storyboard…', 6);
     const words = Math.round(cfg.seconds * 2.35);
-    let p = await exLLMJson('You are an award-winning educator and motion designer. You write narrated, animated explainer videos as structured JSON storyboards. Output JSON only.',
-      exScriptPrompt(cfg, title, source, research), ctrl.signal, (n, txt) => { const said = (txt.match(/"say"\s*:\s*"([^"]*)/g) || []).join(' ').split(/\s+/).length; if (n % 20 === 0) paint(`Writing the script and storyboard… about ${Math.min(said, words)} of ${words} words`, 6 + 34 * Math.min(1, said / words)); });
+    let p = await withSteer(run, (sig, notes) => exLLMJson('You are an award-winning educator and motion designer. You write narrated, animated explainer videos as structured JSON storyboards. Output JSON only.',
+      exScriptPrompt(cfg, title, source, research) + steerNote(notes), sig, (n, txt) => { const said = (txt.match(/"say"\s*:\s*"([^"]*)/g) || []).join(' ').split(/\s+/).length; if (n % 20 === 0) paint(`Writing the script and storyboard… about ${Math.min(said, words)} of ${words} words`, 6 + 34 * Math.min(1, said / words)); }));
     p = exNormalize(p, cfg); p.id = id; m.explainer.title = p.title;
     p.scenes.forEach(s => { s.uid = Math.random().toString(36).slice(2, 8); });
     await exSave(p);
-    if (cfg.pics) await exPictures(p, cfg.pics, ctrl.signal, (i, n, f) => paint(`Drawing picture ${i} of ${n}…`, 40 + 15 * ((i - 1 + f) / n)));
+    jobRelease(job); job = null; run.steerable = false;
+    if (cfg.pics) { job = await wait({ kind: 'image' }, 40); await exPictures(p, cfg.pics, ctrl.signal, (i, n, f) => paint(`Drawing picture ${i} of ${n}…`, 40 + 15 * ((i - 1 + f) / n))); jobRelease(job); job = null; }
     m.explainer.status = 'recording';
+    job = await wait({ kind: 'voice', model: speechModel() ? 'ollama:' + speechModel() : null }, 55);
     await exRecord(p, ctrl.signal, (i, n) => paint(`Recording the narration: ${i} of ${n}…`, 55 + 40 * i / n));
     paint('Timing the animation to the voice…', 97);
     await exMix(p); await exSave(p);
@@ -244,7 +248,8 @@ async function makeExplainer(cfg) {
     if (e.name === 'AbortError') m.stopped = true; else m.error = 'Couldn\'t make the explainer: ' + e.message;
     m.explainer.status = 'failed';
   } finally {
-    m.progress = ''; state.streaming = null; chat.updated = Date.now();
+    jobRelease(job);
+    m.progress = ''; chat.updated = Date.now(); endRun(chat.id, run);
     await Store.put(chat); repaint(chat, m); renderSidebar(); updateChrome();
   }
 }
@@ -265,15 +270,17 @@ Rules:
 - In JSON strings write LaTeX backslashes as \\\\, e.g. "\\\\frac{a}{b}". Vary scene types and transitions.`;
 }
 async function exFromBook(cfg, bm) {
-  if (state.streaming) { toast('Wait for the current reply to finish'); return; }
+  if (runOf(current().id)) { toast('This chat is busy. Wait for it to finish, or stop it first.'); return; }
   const chat = current(), b = bm.book, bc = b.cfg || {}, solo = bc.style === 'solo';
   const id = exNewId(), title = b.title;
   const m = { role: 'assistant', content: '', explainer: { id, title, status: 'writing', format: cfg.format, seconds: b.seconds || 0, fromBook: true }, modelName: 'Explainer video', started: Date.now() };
   chat.messages.push({ role: 'user', content: `🎬 Turn this audiobook into a ${cfg.format === 'v' ? 'vertical' : cfg.format === 's' ? 'square' : 'horizontal'} video: ${title}` }, m); chat.updated = Date.now();
-  const ctrl = new AbortController(); state.streaming = { chatId: chat.id, msg: m, ctrl };
+  const ctrl = new AbortController(), run = startRun(chat, { msg: m, ctrl });
   renderSidebar(); renderThread();
   const paint = (txt, pct) => { m.progress = txt; if (pct != null) m.explainer.pct = pct; schedulePaint(chat, m); };
+  let job = null; const steerAll = [];
   try {
+    job = await jobAcquire({ kind: 'video', model: 'ollama:' + await exPickModel(), chatId: chat.id }, ctrl.signal, (n, j) => paint(waitText(n, j), 2));
     paint('Preparing the episode audio…', 2);
     const { dur } = await api('POST', `/api/explainer/import-audio?id=${id}&from=${encodeURIComponent(b.file)}`);
     const lines = b.lines.filter(l => l.at != null).map((l, n, all) => ({ n, who: l.who, say: l.text, at: l.at, dur: Math.max(0.4, ((all[n + 1] ? all[n + 1].at : dur) - l.at) - 0.15) }));
@@ -284,8 +291,8 @@ async function exFromBook(cfg, bm) {
     for (let c = 0; c < chunks; c++) {
       const chunk = lines.slice(c * size, (c + 1) * size);
       paint(`Storyboarding the video: part ${c + 1} of ${chunks}…`, 4 + 70 * c / chunks);
-      const v = await exLLMJson('You are an award-winning educator and motion designer. You storyboard animated videos for podcast episodes as structured JSON. Output JSON only.',
-        exBookPrompt(cfg, title, chunk, c === 0, c === chunks - 1, hosts), ctrl.signal);
+      const v = await withSteer(run, async (sig, notes) => { const r = await exLLMJson('You are an award-winning educator and motion designer. You storyboard animated videos for podcast episodes as structured JSON. Output JSON only.',
+        exBookPrompt(cfg, title, chunk, c === 0, c === chunks - 1, hosts) + steerNote(steerAll.concat(notes)), sig); steerAll.push(...notes); return r; });
       const got = (Array.isArray(v.scenes) ? v.scenes : []).filter(s => s && s.type).map(s => ({ ...s, from: Math.max(chunk[0].n, Math.min(chunk[chunk.length - 1].n, Math.round(+s.from) || chunk[0].n)) }));
       if (!got.length) got.push({ type: 'bullets', heading: title, from: chunk[0].n, items: [] });
       scenes.push(...got);
@@ -297,7 +304,8 @@ async function exFromBook(cfg, bm) {
     Object.assign(p, { id, timing: 'fixed', audioDur: dur, narration: true, narrationVersion: 1, fromBook: b.file });
     if (solo) { delete p.mode; delete p.hosts; }
     await exSave(p);
-    if (cfg.pics) await exPictures(p, cfg.pics, ctrl.signal, (i, n, f) => paint(`Drawing picture ${i} of ${n}…`, 75 + 20 * ((i - 1 + f) / n)));
+    jobRelease(job); job = null; run.steerable = false;
+    if (cfg.pics) { job = await jobAcquire({ kind: 'image', chatId: chat.id }, ctrl.signal, (n, j) => paint(waitText(n, j), 75)); await exPictures(p, cfg.pics, ctrl.signal, (i, n, f) => paint(`Drawing picture ${i} of ${n}…`, 75 + 20 * ((i - 1 + f) / n))); }
     await exSave(p);
     Object.assign(m.explainer, { status: 'ready', seconds: Math.round(exLayout(p)._dur), scenes: p.scenes.length });
     m.content = `**${title}** (video)\n\n` + p.scenes.map((s, i) => `${i + 1}. ${s.heading || s.title || s.term || EX_TYPES[s.type].label}`).join('\n');
@@ -305,7 +313,8 @@ async function exFromBook(cfg, bm) {
     if (e.name === 'AbortError') m.stopped = true; else m.error = 'Couldn\'t make the video: ' + e.message;
     m.explainer.status = 'failed';
   } finally {
-    m.progress = ''; state.streaming = null; chat.updated = Date.now();
+    jobRelease(job);
+    m.progress = ''; chat.updated = Date.now(); endRun(chat.id, run);
     await Store.put(chat); repaint(chat, m); renderSidebar(); updateChrome();
   }
 }
@@ -314,7 +323,7 @@ async function exFromBook(cfg, bm) {
 // What the card shows besides the player; when only progress changes, the playing preview isn't reloaded.
 const exCardState = m => { const x = m.explainer; return [x.status, x.id, x.format].join('|'); };
 function renderExplainerCard(m) {
-  const x = m.explainer, live = state.streaming && state.streaming.msg === m, vert = x.format === 'v';
+  const x = m.explainer, live = isLive(m), vert = x.format === 'v';
   const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   let html = `<div class="exc${vert ? ' vert' : x.format === 's' ? ' sq' : ''}" data-ex="${exEsc(x.id)}"><div class="exc-head"><div class="exc-art">${I.film}</div><div class="grow"><div class="exc-title">${exEsc(String(x.title).replace(/\*/g, ''))}</div><div class="exc-meta">${(EX_FORMATS[x.format] || EX_FORMATS.h).label} · ${x.status === 'ready' && x.seconds ? fmt(x.seconds) : '~' + fmt(x.seconds)}${x.scenes ? ` · ${x.scenes} scenes` : ''} · <span class="ai-tag" title="Script, narration and visuals made by AI models. Disclose this where required when sharing.">AI-generated</span></div></div></div>`;
   if (x.status === 'ready') {
@@ -337,12 +346,15 @@ async function exExport(chat, m) {
     if (p.timing !== 'fixed' && p.scenes.some(s => exBeats(s, p).some(b => b.say && !(s.audio && s.audio[b.key] && s.audio[b.key].text === exSig(b))))) { toast('Recording changed narration first…'); await exRecord(p); await exMix(p); await exSave(p); }
     const st = await api('GET', '/api/explainer/ffmpeg');
     if (!st.found) { x.job = { done: true, error: 'Exporting MP4 needs ffmpeg, a free video encoder (about 90 MB download, 200 MB installed). Click Install ffmpeg, then export again.' }; repaint(chat, m); return; }
+    x.job = { done: false, phase: 'Waiting for room on this computer…', frame: 0, frames: 0 }; repaint(chat, m);
+    var ejob = await jobAcquire({ kind: 'export', chatId: chat.id }, null, (n) => { x.job.phase = `Waiting for room on this computer… ${n === 1 ? 'next in line' : (n - 1) + ' ahead'}`; repaint(chat, m); });
     x.job = await api('POST', '/api/explainer/export?id=' + x.id); repaint(chat, m);
     for (;;) {
       await sleep(1000); const j = await api('GET', '/api/explainer/job?id=' + x.id); x.job = j; repaint(chat, m); schedulePanel();
       if (j.done) { if (!j.error) { x.video = { file: j.file, url: j.url }; toast('Your MP4 is ready'); } break; }
     }
   } catch (e) { x.job = { done: true, error: e.message }; }
+  jobRelease(typeof ejob !== 'undefined' ? ejob : null);
   await Store.put(chat); repaint(chat, m);
 }
 async function exInstallFfmpeg(chat, m) {
