@@ -2,7 +2,7 @@
 /* Intern legal: Terms of Use, Privacy notice and Third-party notices, readable offline inside the app (the same
    files as on GitHub), plus a one-time agreement on first run and again whenever the terms change. */
 const LEGAL_VERSION = 1;            // bump when TERMS.md or PRIVACY.md change meaningfully; users are asked again
-const APP_VERSION = '0.4.1';
+const APP_VERSION = '0.5.0';
 const LEGAL_DOCS = [['TERMS.md', 'Terms of Use'], ['PRIVACY.md', 'Privacy'], ['THIRD_PARTY_NOTICES.md', 'Third-party notices'], ['SECURITY.md', 'Security']];
 
 async function openLegal(doc = 'TERMS.md') {
