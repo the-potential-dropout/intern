@@ -407,7 +407,7 @@ function msgNode(chat, m, i) {
       <div class="actions"><button data-act="copy" title="Copy">${I.copy}</button><button data-act="speak" title="Read aloud">${I.speaker}</button><button data-act="save-pdf" title="Save as PDF">${I.download}<span>PDF</span></button><button data-act="save-md" title="Save as Markdown">${I.download}<span>.md</span></button><span class="stats"></span></div>`;
     renderAgentMsg(el, chat, m);
   } else {
-    el.innerHTML = `<details class="think" hidden><summary>${I.bulb}<span class="think-label"></span><span class="spacer"></span>${I.chev}</summary><div class="think-body md"></div></details>
+    el.innerHTML = `<details class="think" hidden><summary>${I.bulb}<span class="think-orb" aria-hidden="true"><i></i><i></i><i></i></span><span class="think-label"></span><span class="think-tick"></span><span class="spacer"></span><span class="think-eta"></span>${I.chev}<span class="think-bar"><i></i></span></summary><div class="think-body md"></div></details>
       <div class="progress" hidden></div><div class="md content"></div><div class="extra"></div>
       <div class="actions"><button data-act="copy" title="Copy">${I.copy}</button><button data-act="speak" title="Read aloud">${I.speaker}</button><button data-act="retry" title="Regenerate">${I.retry}</button><button data-act="save-pdf" title="Save this answer as a PDF">${I.download}<span>PDF</span></button><button data-act="save-md" title="Save this answer as a Markdown file">${I.download}<span>.md</span></button><button data-act="xlsx-all" title="Download every table and CSV in this answer as one Excel workbook" hidden>${I.table}<span>Excel</span></button><span class="stats"></span></div>`;
     updateAssistant(el, chat, m);
@@ -421,8 +421,11 @@ function updateAssistant(el, chat, m) {
     det.hidden = false;
     const thinkingNow = live && !m.content;
     const label = el.querySelector('.think-label');
-    label.textContent = thinkingNow ? 'Thinking…' : (m.thinkSecs ? `Thought for ${m.thinkSecs < 60 ? Math.max(1, Math.round(m.thinkSecs)) + ' seconds' : Math.round(m.thinkSecs / 60) + ' min'}` : 'Thoughts');
+    label.textContent = thinkingNow ? 'Thinking' : (m.thinkSecs ? `Thought for ${m.thinkSecs < 60 ? Math.max(1, Math.round(m.thinkSecs)) + ' seconds' : Math.round(m.thinkSecs / 60) + ' min'}` : 'Thoughts');
+    label.title = !thinkingNow && m.thinkEst ? `Estimated about ${fmtEta(m.thinkEst).replace('~', '')} when it started` : '';
     label.classList.toggle('shimmer', thinkingNow);
+    det.classList.toggle('live', thinkingNow);
+    if (!thinkingNow) { el.querySelector('.think-tick').textContent = ''; el.querySelector('.think-eta').textContent = ''; }
     const key = chat.id + ':' + el.dataset.i;
     det.open = key in state.open ? state.open[key] : thinkingNow;
     const body = el.querySelector('.think-body');
@@ -448,7 +451,8 @@ function updateAssistant(el, chat, m) {
     prog.hidden = true;
     if (live || !content.querySelector('.book-audio')) content.innerHTML = steps + renderBook(m);
   } else if (m.content) content.innerHTML = steps + linkCitations(md(m.content), m);
-  else content.innerHTML = steps + (live && !m.thinking && !m.progress ? '<div class="dots"><i></i><i></i><i></i></div>' : '');
+  else content.innerHTML = steps + (live && !m.thinking && !m.progress ? '<div class="wait-row"><div class="dots"><i></i><i></i><i></i></div><span class="wait-eta"></span></div>' : '');
+  if (live && !m.content) paintEta(el, m);
   el.querySelector('.extra').innerHTML = (m.steers && m.steers.length ? `<div class="steers">${m.steers.map(t => `<span>↪ Steered: ${esc(t)}</span>`).join('')}</div>` : '') + (m.error ? `<div class="err">${esc(m.error)}</div>` : m.stopped ? '<div class="stopped">Stopped</div>' : '');
   el.querySelector('.actions').style.visibility = live ? 'hidden' : '';
   const xl = el.querySelector('[data-act=xlsx-all]');
@@ -830,7 +834,7 @@ async function generate(chat) {
     if (e.name === 'AbortError') msg.stopped = true;
     else msg.error = /Failed to fetch|NetworkError/.test(e.message) ? 'Lost connection to the model. Make sure Ollama / LM Studio is running, then click regenerate.' : e.message;
   } finally {
-    jobRelease(job);
+    jobRelease(job); etaDone(msg);
     msg.progress = ''; chat.updated = Date.now();
     endRun(chat.id, run);
     await Store.put(chat);
@@ -849,6 +853,7 @@ async function streamOllama(model, messages, msg, ctrl, paint, tools) {
   body.keep_alive = KEEP_ALIVE;   // stay loaded between messages (reloading costs the most time to first token)
   if (settings.temperature != null) body.options.temperature = settings.temperature;
   let tThink = null; const t0 = performance.now(); if (!msg._t0) msg._t0 = t0;
+  etaStart(msg, model, body, body.think);
   const res = await fetch(OLLAMA + '/api/chat', { method: 'POST', body: JSON.stringify(body), signal: ctrl.signal });
   if (!res.ok) { let t = await res.text(); try { t = JSON.parse(t).error || t; } catch {} throw new Error(t); }
   const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = '';
@@ -904,7 +909,8 @@ async function streamLms(model, messages, msg, ctrl, paint) {
   const body = { model, stream: true, messages: messages.map(m => ({ role: m.role, content: m.images && m.images.length
     ? [{ type: 'text', text: m.content }, ...m.images.map(b => ({ type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + b } }))] : m.content })) };
   if (settings.temperature != null) body.temperature = settings.temperature;
-  const t0 = performance.now(); let n = 0;
+  const t0 = performance.now(); let n = 0, tThink = null;
+  etaStart(msg, 'lms:' + model, body, false);
   const res = await fetch('/lms/v1/chat/completions', { method: 'POST', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
   if (!res.ok) { let t = await res.text(); try { const j = JSON.parse(t); t = (j.error && (j.error.message || j.error)) || t; } catch {} throw new Error('LM Studio: ' + t); }
   const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = '';
@@ -916,8 +922,8 @@ async function streamLms(model, messages, msg, ctrl, paint) {
       const l = line.trim(); if (!l.startsWith('data:')) continue;
       const data = l.slice(5).trim(); if (data === '[DONE]') continue;
       const j = JSON.parse(data); const d = j.choices && j.choices[0] && j.choices[0].delta || {};
-      if (d.reasoning_content || d.reasoning) msg.thinking += d.reasoning_content || d.reasoning;
-      if (d.content) { msg.content += d.content; n++; }
+      if (d.reasoning_content || d.reasoning) { if (tThink === null) tThink = performance.now(); msg.thinking += d.reasoning_content || d.reasoning; }
+      if (d.content) { if (tThink !== null && msg.thinkSecs == null) msg.thinkSecs = (performance.now() - tThink) / 1000; msg.content += d.content; n++; }
     }
     paint();
   }

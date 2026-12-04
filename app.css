@@ -866,3 +866,32 @@ main.composer-full .attachments{grid-row:1}
 .run-btn[hidden]{display:none!important}
 .steers{display:flex;flex-direction:column;gap:4px;margin:6px 0}
 .steers span{font-size:12.5px;color:var(--accent);background:var(--accent-soft);border-radius:8px;padding:4px 10px;align-self:flex-start}
+
+/* ---------- thinking: animation + time-to-answer estimate (thinking.js) ---------- */
+.think summary{position:relative}
+.think-orb,.think-tick,.think-eta,.think-bar{display:none}
+.think.live{border-color:color-mix(in srgb,var(--accent) 35%,var(--border));box-shadow:0 0 0 3px var(--accent-soft);animation:thinkGlow 2.4s ease-in-out infinite}
+@keyframes thinkGlow{0%,100%{box-shadow:0 0 0 2px var(--accent-soft)}50%{box-shadow:0 0 0 5px var(--accent-soft)}}
+.think.live summary>svg:first-child{display:none}
+.think.live .think-orb{display:inline-block;position:relative;width:18px;height:18px;flex:none}
+.think-orb::before{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--accent);animation:orbCore 1.6s ease-in-out infinite}
+.think-orb i{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:var(--accent);animation:orbit 1.4s linear infinite}
+.think-orb i:nth-child(1){--r:8px}
+.think-orb i:nth-child(2){--r:8px;animation-duration:2.1s;animation-direction:reverse;opacity:.75}
+.think-orb i:nth-child(3){--r:5.5px;animation-duration:.95s;width:3px;height:3px;margin:-1.5px;opacity:.55}
+@keyframes orbit{from{transform:rotate(0) translateX(var(--r))}to{transform:rotate(360deg) translateX(var(--r))}}
+@keyframes orbCore{0%,100%{transform:scale(.7);opacity:.55}50%{transform:scale(1.15);opacity:1}}
+.think.live .think-label{font-weight:550}
+.think.live .think-tick{display:block;flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--faint);font-style:italic;font-size:13px}
+.think-tick.in{animation:tickIn .45s ease-out}
+@keyframes tickIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.think.live .spacer{display:none}
+.think.live .think-eta{display:inline-block;flex:none;font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.think-eta.long{color:#c07a14;background:rgba(214,140,30,.13)}
+.think.live .think-bar{display:block;position:absolute;left:0;right:0;bottom:0;height:2px;overflow:hidden;border-radius:0 0 2px 2px}
+.think-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 40%,#fff),var(--accent));background-size:200% 100%;animation:shimmer 1.4s linear infinite;transition:width .5s ease}
+.think.live[open] summary{border-bottom:0}
+.wait-row{display:flex;align-items:center;gap:12px}
+.wait-eta{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.wait-eta:empty{display:none}
+@media (prefers-reduced-motion:reduce){.think.live,.think-orb::before,.think-orb i,.think-tick.in,.think-bar i{animation:none}.think-orb i:nth-child(1){transform:translateX(8px)}.think-orb i:nth-child(2){transform:rotate(140deg) translateX(8px)}.think-orb i:nth-child(3){transform:rotate(250deg) translateX(5.5px)}}
