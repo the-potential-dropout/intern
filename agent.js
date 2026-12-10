@@ -204,6 +204,11 @@ async function sendAgent(chat, text, atts) {
       const key = am.providerID === 'ollama' ? 'ollama:' + am.name : 'lms:' + am.id;
       await prepareDocs(user, key, ctrl.signal, p => { msg.activity = p; schedulePaint(chat, msg); });
     }
+    // Memory safety, as in chat: free the other app's model, and load LM Studio models ourselves (1 slot) instead of
+    // letting the agent engine load them with LM Studio's memory-hungry defaults. Use the same memory window the
+    // backend promised the agent engine (Agent.context, 32K by default), or long agent tasks would overflow.
+    if (am.providerID === 'lmstudio') { msg.activity = 'Loading the model'; schedulePaint(chat, msg); await freeOllamaMemory(); await ensureLmsLoaded(am.id, Agent.context || 32768); }
+    else await freeLmsMemory();
     if (!chat.sessionId) {
       const r = await api('POST', '/oc/session', { title: chat.title, location: { directory: chat.dir }, model: { providerID: am.providerID, id: am.id }, agent: agentKindOf(chat), permissions: ASK_RULES });
       chat.sessionId = (r.data || r).id; chat.sessionModel = msg.model; chat.sessionAgent = agentKindOf(chat);
