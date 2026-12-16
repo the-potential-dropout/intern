@@ -38,6 +38,9 @@ The models are made by their publishers and downloaded from Ollama's library. Th
 |---|---|---|
 | Gemma 4 (gemma4) | Google | Apache License 2.0 (as published with the Ollama model) |
 | Qwen3, Qwen3-VL, Qwen3-Coder, Qwen3-Embedding | Alibaba (Qwen) | Apache License 2.0 |
+| [Qwen4 35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) (through LM Studio) | Alibaba (Qwen) | Apache License 2.0 |
+| [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) (through LM Studio) | Thinking Machines Lab | Apache License 2.0 |
+| [Loyal 6GB](https://huggingface.co/LoyalAI/loyal-6gb) (set up by hand, with a patched [llama.cpp](https://github.com/ggml-org/llama.cpp), MIT License) | Loyal AI, built on Qwen3.8-27B | Apache License 2.0 |
 | LFM3 Audio (lfm3-audio) | Liquid AI | LFM Open License v1.0. This license has its own conditions, including on commercial use, so read it before commercial use |
 
 Benchmark scores shown in Intern are the publishers' own published results: Gemma 4 from its Ollama model page, Qwen from the Qwen3-VL Technical Report (arXiv 2511.21631) and its model cards.
