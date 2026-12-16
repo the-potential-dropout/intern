@@ -204,6 +204,11 @@ async function sendAgent(chat, text, atts) {
       const key = am.providerID === 'ollama' ? 'ollama:' + am.name : 'lms:' + am.id;
       await prepareDocs(user, key, ctrl.signal, p => { msg.activity = p; schedulePaint(chat, msg); });
     }
+    // Memory safety, as in chat: free the other app's model, and load LM Studio models ourselves (1 slot) instead of
+    // letting the agent engine load them with LM Studio's memory-hungry defaults. Use the same memory window the
+    // backend promised the agent engine (Agent.context, 32K by default), or long agent tasks would overflow.
+    if (am.providerID === 'lmstudio') { msg.activity = 'Loading the model'; schedulePaint(chat, msg); await freeOllamaMemory(); await ensureLmsLoaded(am.id, Agent.context || 32768); }
+    else await freeLmsMemory();
     if (!chat.sessionId) {
       const r = await api('POST', '/oc/session', { title: chat.title, location: { directory: chat.dir }, model: { providerID: am.providerID, id: am.id }, agent: agentKindOf(chat), permissions: ASK_RULES });
       chat.sessionId = (r.data || r).id; chat.sessionModel = msg.model; chat.sessionAgent = agentKindOf(chat);
@@ -509,10 +514,10 @@ function renderPanel() {
   }
   // Connectors
   const dot = ok => `<span class="cdot ${ok === true ? 'ok' : ok === false ? 'off' : 'wait'}"></span>`;
-  const mcp = Agent.mcp || [];
+  const mcp = Agent.mcp || [], lmsCount = state.lms.filter(m => m.id !== LOYAL).length;
   html += sec('Connectors', `<ul class="plist conn">
     <li>${dot(state.ollama.length > 0)}<span class="grow">Ollama</span><span class="tag">${state.ollama.length} model${state.ollama.length === 1 ? '' : 's'}</span></li>
-    <li>${dot(state.lms.length > 0 ? true : false)}<span class="grow">LM Studio</span><span class="tag">${state.lms.length ? state.lms.length + ' model' + (state.lms.length === 1 ? '' : 's') : 'not running'}</span></li>
+    <li>${dot(lmsCount > 0)}<span class="grow">LM Studio</span><span class="tag">${lmsCount ? lmsCount + ' model' + (lmsCount === 1 ? '' : 's') : 'not running'}</span></li>
     <li>${dot(Agent.status === 'ready' ? true : Agent.status === 'error' ? false : null)}<span class="grow">OpenCode agent engine</span><span class="tag">${esc(Agent.status)}</span></li>
     <li>${dot(ImgGen.status ? !!ImgGen.status.installed : null)}<span class="grow">Image engine (Z-Image)</span><span class="tag">${ImgGen.status && ImgGen.status.installed ? 'ready' : 'not installed'}</span></li>
     <li>${dot(!!(window.speechSynthesis && speechSynthesis.getVoices().some(v => v.localService)))}<span class="grow">Voice: speak</span><span class="tag">${typeof speechModel === 'function' && speechModel() && settings.voiceEngine !== 'windows' ? 'natural (lfm3-audio)' : 'Windows voices'}</span></li>

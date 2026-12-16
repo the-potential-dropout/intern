@@ -20,6 +20,21 @@ const CATALOG = [
   { id: 'qwen3-vl:4b', group: 'Eyes', name: 'Qwen3-VL 4B', by: 'Alibaba', in: ['text', 'image'], out: ['text'], size: 3.3 * GB, ram: 12, minRam: 8, vram: '4 GB fits most of it',
     does: 'Quick eyes: describes photos, reads screenshots, charts and handwriting. Small enough to run mostly on a 4 GB graphics card.',
     serves: 'Quick image questions in Auto, routing for vision helpers.', without: 'Without it, image questions go to the big model (slower).', card: 'https://ollama.com/library/qwen3-vl' },
+  // Ollama only runs Inkling on Apple silicon so far; on Windows it runs through LM Studio (Intern lists LM Studio models too).
+  { id: 'inkling-2-mini', lms: /inkling-?2-mini/i, lmsGet: 'lmstudio://open_from_hf?model=unsloth/Inkling-2-Mini-GGUF', tools: true, group: 'Brains', name: 'Inkling 2 Mini', by: 'Thinking Machines Lab', in: ['text', 'image'], out: ['text'], size: 16.1 * GB, ram: 32, minRam: 24, vram: '4 GB+ helps',
+    does: 'A newer, stronger brain for agent and coding work: 26B parameters, but only about 3.4B work on each word (a looped Mixture of Experts), so it stays usable on a laptop. Reads images, screenshots and documents very well, with a context of up to 1M tokens.',
+    serves: 'Chat answers, Agent mode (coding, tool use, multi-step tasks), screenshots and document pages. Can\'t stay loaded together with gemma4:26b on 32 GB.',
+    without: 'Optional. gemma4:26b covers the same ground with a little less skill at agent and coding work.', card: 'https://huggingface.co/thinkingmachines/Inkling-2-Mini' },
+  // LM Studio doesn't flag Qwen4 for tool use, but it calls tools correctly, so `tools: true` turns web search and plugins on.
+  { id: 'qwen4-35b-a3b', lms: /qwen4-?35b-a3b/i, lmsGet: 'lmstudio://open_from_hf?model=lmstudio-community/Qwen4-35B-A3B-GGUF', tools: true, group: 'Brains', name: 'Qwen4 35B-A3B', by: 'Alibaba', in: ['text', 'image'], out: ['text'], size: 31 * GB, ram: 32, minRam: 24, vram: '4 GB+ helps',
+    does: 'A big Mixture of Experts brain: 35B parameters, but only about 3B work on each word, so a 3-bit copy runs on a 32 GB laptop at a few words a second. Thinks before answering, reads images and screenshots, and calls tools.',
+    serves: 'Chat answers, web search, Agent mode and image questions. Can\'t stay loaded together with gemma4:26b or Inkling on 32 GB.',
+    without: 'Optional. gemma4:26b covers the same ground; Qwen4 is stronger at reasoning.', card: 'https://huggingface.co/Qwen/Qwen4-35B-A3B' },
+  // Needs its own patched llama.cpp, which Intern runs itself (src/Loyal.cs). Found in %USERPROFILE%\loyal-6gb.
+  { id: 'loyal-6gb', lms: /^loyal-6gb$/, setup: 'https://huggingface.co/LoyalAI/loyal-6gb#quick-start', tools: true, group: 'Brains', name: 'Loyal 6GB', by: 'Loyal AI', in: ['text'], out: ['text'], size: 6.16 * GB, ram: 16, minRam: 12, vram: 'not used (runs on the processor)',
+    does: 'A 27B model squeezed into 6 GB: almost every weight is just -1, 0 or +1. Built on Qwen 3.8 27B for following instructions and calling tools, with optional thinking. An early checkpoint that is still being trained.',
+    serves: 'Chat answers, web search and plugins. Uses far less memory than the other big models. Not offered in Agent mode: without a big graphics card it reads the agent\'s long instructions too slowly.',
+    without: 'Optional. It has to be set up by hand: its engine is a special build of llama.cpp, so Ollama and LM Studio can\'t run it.', card: 'https://huggingface.co/LoyalAI/loyal-6gb' },
   { id: 'qwen3-coder:30b', group: 'Specialists', name: 'Qwen3 Coder 30B', by: 'Alibaba', in: ['text'], out: ['text'], size: 19 * GB, ram: 32, minRam: 32, vram: '4 GB+ helps',
     does: 'A coding specialist built for agent work in codebases, with a 256K context.',
     serves: 'Agent mode for programming tasks. Can\'t stay loaded together with gemma4:26b on 32 GB.', without: 'Optional. gemma4 handles coding too.', card: 'https://ollama.com/library/qwen3-coder' },
@@ -49,7 +64,9 @@ const APPS = [
 ];
 const Models = { storage: null, sys: null, pulling: {} };
 const fmtGB = b => b >= 1e9 ? (b / 1e9).toFixed(b >= 1e10 ? 0 : 1) + ' GB' : Math.round(b / 1e6) + ' MB';
-const isInstalled = c => c.id === 'image-engine' ? !!(ImgGen.status && ImgGen.status.installed) : (state.ollamaNames || []).includes(c.id) || (state.ollamaNames || []).includes(c.id + ':latest');
+const isInstalled = c => c.id === 'image-engine' ? !!(ImgGen.status && ImgGen.status.installed)
+  : c.lms ? (state.lms || []).some(m => c.lms.test(m.id))
+  : (state.ollamaNames || []).includes(c.id) || (state.ollamaNames || []).includes(c.id + ':latest');
 function fitOf(c) {
   const sys = Models.sys || {}, ram = Math.round((sys.ramTotal || 0) / 1073741824), free = (Models.storage || {}).diskFree || 0;
   if (!ram) return { cls: '', text: 'Checking your computer…' };
@@ -60,7 +77,10 @@ function fitOf(c) {
 }
 function speedOf(c) {
   if (c.id === 'image-engine') return 'For reference: about 4 min per 768×768 image on a 4 GB NVIDIA T1200 laptop GPU';
-  const s = perfSummary(ollamaRunName(c.id)) || perfSummary(c.id);
+  const lm = c.lms && (state.lms || []).find(m => c.lms.test(m.id));
+  const s = lm ? perfSummary('lms:' + lm.id) : perfSummary(ollamaRunName(c.id)) || perfSummary(c.id);
+  if (!s && c.setup) return 'For reference: about 4 tokens/s writing and 5 tokens/s reading on an 8-core laptop processor. The first reply after loading takes 3–4 minutes, later ones start in seconds';
+  if (!s && c.lms && !c.setup) return 'For reference: about 3–4 tokens/s writing on a 32 GB laptop with a 4 GB NVIDIA T1200 (LM Studio, 30% on the GPU)';
   if (!s) return isInstalled(c) ? 'Not measured yet: use it once and its speed shows here' : '';
   return [s.ttft != null ? `first word ~${s.ttft < 10 ? s.ttft.toFixed(1) : Math.round(s.ttft)}s` : '', s.tps ? `~${s.tps.toFixed(0)} tokens/s writing` : '', s.prefill ? `~${Math.round(s.prefill)} tokens/s reading` : '', s.load ? `~${Math.round(s.load)}s to load` : ''].filter(Boolean).join(' · ') + ' (measured here)';
 }
@@ -121,6 +141,8 @@ function renderModels() {
     const inst = isInstalled(c), fit = fitOf(c), pull = Models.pulling[c.id], sp = speedOf(c);
     const action = inst ? `<span class="minst">${I.check} Installed</span>`
       : pull ? `<div class="mprog"><div class="ig-bar"><i style="width:${pull.pct || 0}%"></i></div><span>${esc(pull.text || 'Starting…')}</span></div>`
+      : c.setup ? `<a class="btn small" href="${c.setup}" target="_blank" rel="noopener">Setup steps ↗</a>`
+      : c.lmsGet ? `<a class="btn small primary" href="${c.lmsGet}">${I.download}<span>Get in LM Studio · ${fmtGB(c.size)}</span></a>`
       : `<button class="btn small primary" data-pull="${c.id}"${fit.cls === 'no' ? ' disabled' : ''}>${I.download}<span>Download ${fmtGB(c.size)}</span></button>`;
     return `<div class="mcard ${inst ? 'inst' : ''}"><div class="mtop"><div><div class="mname">${c.name} <span class="mby">${esc(c.by)}</span></div><code class="mid">${c.id === 'image-engine' ? 'image engine' : c.id}</code></div>${action}</div>
       <div class="mmod"><span>In:</span>${c.in.map(x => `<i>${MOD_ICON[x] || ''} ${x}</i>`).join('')}<span>Out:</span>${c.out.map(x => `<i>${MOD_ICON[x] || ''} ${x}</i>`).join('')}</div>

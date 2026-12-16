@@ -41,7 +41,8 @@ static partial class OllamaChat
             Part("Ollama models", ollamaModels, DirSize(ollamaModels)),
             Part("OpenCode", ocDir, ocDir != null && ocDir.Contains("WinGet") ? DirSize(ocDir) : (oc != null ? new FileInfo(oc).Length : 0)),
             Part("LM Studio app", lmsApp, lmsApp != null ? DirSize(lmsApp) : 0),
-            Part("LM Studio models", lmsModels, lmsModels != null ? DirSize(lmsModels) : 0) };
+            Part("LM Studio models", lmsModels, lmsModels != null ? DirSize(lmsModels) : 0),
+            Part("Loyal 6GB (model + engine)", LoyalDir, DirSize(LoyalDir)) };
         long free = 0, size = 0;
         try { var drive = new DriveInfo(Path.GetPathRoot(Root)); free = drive.AvailableFreeSpace; size = drive.TotalSize; } catch { }
         return new Dictionary<string, object> { { "parts", parts }, { "total", parts.Sum(x => (long)x["bytes"]) }, { "diskFree", free }, { "diskSize", size } };

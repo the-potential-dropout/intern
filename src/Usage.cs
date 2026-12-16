@@ -71,6 +71,7 @@ static partial class OllamaChat
             if (pn == "intern") { startedBy = "intern"; break; }
             cur = par;
         }
+        if (n == "llama-server" && cmd.Contains("loyal-6gb")) return new[] { "AI model running (Loyal 6GB)", "The model answering your chats and agent tasks", "model" };
         if (n == "llama-server" || n == "ollama_llama_server") return new[] { "AI model running (Ollama)", "The model answering your chats and agent tasks", "model" };
         if (n == "ollama" || n == "ollama app") return new[] { "Ollama", "Manages and loads your AI models", "ollama" };
         if (n == "sd-cli") return new[] { "Image generation", "Drawing a picture with Z-Image Turbo", "image" };
