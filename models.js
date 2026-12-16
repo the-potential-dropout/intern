@@ -30,6 +30,11 @@ const CATALOG = [
     does: 'A big Mixture of Experts brain: 35B parameters, but only about 3B work on each word, so a 3-bit copy runs on a 32 GB laptop at a few words a second. Thinks before answering, reads images and screenshots, and calls tools.',
     serves: 'Chat answers, web search, Agent mode and image questions. Can\'t stay loaded together with gemma4:26b or Inkling on 32 GB.',
     without: 'Optional. gemma4:26b covers the same ground; Qwen4 is stronger at reasoning.', card: 'https://huggingface.co/Qwen/Qwen4-35B-A3B' },
+  // Needs its own patched llama.cpp, which Intern runs itself (src/Loyal.cs). Found in %USERPROFILE%\loyal-6gb.
+  { id: 'loyal-6gb', lms: /^loyal-6gb$/, setup: 'https://huggingface.co/LoyalAI/loyal-6gb#quick-start', tools: true, group: 'Brains', name: 'Loyal 6GB', by: 'Loyal AI', in: ['text'], out: ['text'], size: 6.16 * GB, ram: 16, minRam: 12, vram: 'not used (runs on the processor)',
+    does: 'A 27B model squeezed into 6 GB: almost every weight is just -1, 0 or +1. Built on Qwen 3.8 27B for following instructions and calling tools, with optional thinking. An early checkpoint that is still being trained.',
+    serves: 'Chat answers, web search and plugins. Uses far less memory than the other big models. Not offered in Agent mode: without a big graphics card it reads the agent\'s long instructions too slowly.',
+    without: 'Optional. It has to be set up by hand: its engine is a special build of llama.cpp, so Ollama and LM Studio can\'t run it.', card: 'https://huggingface.co/LoyalAI/loyal-6gb' },
   { id: 'qwen3-coder:30b', group: 'Specialists', name: 'Qwen3 Coder 30B', by: 'Alibaba', in: ['text'], out: ['text'], size: 19 * GB, ram: 32, minRam: 32, vram: '4 GB+ helps',
     does: 'A coding specialist built for agent work in codebases, with a 256K context.',
     serves: 'Agent mode for programming tasks. Can\'t stay loaded together with gemma4:26b on 32 GB.', without: 'Optional. gemma4 handles coding too.', card: 'https://ollama.com/library/qwen3-coder' },
@@ -74,7 +79,8 @@ function speedOf(c) {
   if (c.id === 'image-engine') return 'For reference: about 4 min per 768×768 image on a 4 GB NVIDIA T1200 laptop GPU';
   const lm = c.lms && (state.lms || []).find(m => c.lms.test(m.id));
   const s = lm ? perfSummary('lms:' + lm.id) : perfSummary(ollamaRunName(c.id)) || perfSummary(c.id);
-  if (!s && c.lms) return 'For reference: about 3–4 tokens/s writing on a 32 GB laptop with a 4 GB NVIDIA T1200 (LM Studio, 30% on the GPU)';
+  if (!s && c.setup) return 'For reference: about 4 tokens/s writing and 5 tokens/s reading on an 8-core laptop processor. The first reply after loading takes 3–4 minutes, later ones start in seconds';
+  if (!s && c.lms && !c.setup) return 'For reference: about 3–4 tokens/s writing on a 32 GB laptop with a 4 GB NVIDIA T1200 (LM Studio, 30% on the GPU)';
   if (!s) return isInstalled(c) ? 'Not measured yet: use it once and its speed shows here' : '';
   return [s.ttft != null ? `first word ~${s.ttft < 10 ? s.ttft.toFixed(1) : Math.round(s.ttft)}s` : '', s.tps ? `~${s.tps.toFixed(0)} tokens/s writing` : '', s.prefill ? `~${Math.round(s.prefill)} tokens/s reading` : '', s.load ? `~${Math.round(s.load)}s to load` : ''].filter(Boolean).join(' · ') + ' (measured here)';
 }
@@ -135,6 +141,7 @@ function renderModels() {
     const inst = isInstalled(c), fit = fitOf(c), pull = Models.pulling[c.id], sp = speedOf(c);
     const action = inst ? `<span class="minst">${I.check} Installed</span>`
       : pull ? `<div class="mprog"><div class="ig-bar"><i style="width:${pull.pct || 0}%"></i></div><span>${esc(pull.text || 'Starting…')}</span></div>`
+      : c.setup ? `<a class="btn small" href="${c.setup}" target="_blank" rel="noopener">Setup steps ↗</a>`
       : c.lmsGet ? `<a class="btn small primary" href="${c.lmsGet}">${I.download}<span>Get in LM Studio · ${fmtGB(c.size)}</span></a>`
       : `<button class="btn small primary" data-pull="${c.id}"${fit.cls === 'no' ? ' disabled' : ''}>${I.download}<span>Download ${fmtGB(c.size)}</span></button>`;
     return `<div class="mcard ${inst ? 'inst' : ''}"><div class="mtop"><div><div class="mname">${c.name} <span class="mby">${esc(c.by)}</span></div><code class="mid">${c.id === 'image-engine' ? 'image engine' : c.id}</code></div>${action}</div>

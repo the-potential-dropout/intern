@@ -535,6 +535,10 @@ function startEdit(node, chat, i) {
 }
 
 /* ---------- models (chat mode) ---------- */
+// Loyal 6GB runs on Intern's own engine (src/Loyal.cs). It speaks the same API as LM Studio, so it shares the "lms:" code.
+const LOYAL = 'loyal-6gb';
+const lmsBase = id => id === LOYAL ? '/loyal' : '/lms';
+const lmsApp = id => id === LOYAL ? 'Loyal 6GB' : 'LM Studio';
 // Chat model keys: "ollama:<name>" or "lms:<id>". Ollama chats run on the "-agent" copy when it exists
 // (same weights, 32K memory), so chat and agent mode share one loaded model instead of loading it twice.
 const isVariant = n => n.includes('-agent:');
@@ -563,6 +567,10 @@ async function loadModels() {
     const j = await api('GET', '/lms/api/v0/models');
     state.lms = (j.data || []).filter(m => m.type === 'llm' || m.type === 'vlm');
   } catch { state.lms = []; }
+  try {
+    const l = await api('GET', '/api/loyal');
+    if (l.installed) state.lms.push({ id: LOYAL, type: 'llm', quantization: '27B, ternary', state: l.running ? 'loaded' : '' });
+  } catch {}
   const keys = chatModelKeys();
   if (!keys.includes(settings.chatModel)) settings.chatModel = keys[0] || '';
   saveSettings();
@@ -592,6 +600,7 @@ async function refreshCaps() {
     } else if (key.startsWith('lms:')) {
       const m = state.lms.find(x => 'lms:' + x.id === key);
       if (m && m.type === 'vlm') state.caps.vision = true;
+      if (key === 'lms:' + LOYAL) state.caps.thinking = true;
       const known = m && typeof CATALOG !== 'undefined' && CATALOG.find(c => c.lms && c.lms.test(m.id));
       if (m && ((m.capabilities || []).includes('tool_use') || known?.tools)) state.caps.tools = true;   // web search and plugins
     }
@@ -603,7 +612,7 @@ function modelLabel() {
   const k = settings.chatModel;
   if (k === 'auto') return ['Auto', 'smart routing'];
   if (k.startsWith('ollama:')) { const m = state.ollama.find(x => x.name === k.slice(7)); return [k.slice(7), m ? (m.details?.parameter_size || fmtSize(m.size)) : '']; }
-  if (k.startsWith('lms:')) return [k.slice(4), 'LM Studio'];
+  if (k.startsWith('lms:')) return k.slice(4) === LOYAL ? ['Loyal 6GB', '27B'] : [k.slice(4), 'LM Studio'];
   return ['Choose a model', ''];
 }
 $('#modelBtn').onclick = e => {
@@ -629,7 +638,8 @@ $('#modelBtn').onclick = e => {
   } else {
     if (state.ollama.length > 1) html += item('auto', 'Auto (smart routing)', 'Picks the right model for each message: fast for quick questions, a vision model for images, the strongest for big jobs, without overloading your computer', settings.chatModel === 'auto') + '<div class="sep"></div>';
     if (state.ollama.length) html += '<div class="head">Ollama</div>' + state.ollama.map(m => item('ollama:' + m.name, m.name, [m.details?.parameter_size, m.details?.quantization_level, fmtSize(m.size)].filter(Boolean).join(' · '), settings.chatModel === 'ollama:' + m.name)).join('');
-    if (state.lms.length) html += '<div class="head">LM Studio</div>' + state.lms.map(m => item('lms:' + m.id, m.id, [m.type === 'vlm' ? 'sees images' : '', m.quantization, m.state === 'loaded' ? 'loaded' : ''].filter(Boolean).join(' · '), settings.chatModel === 'lms:' + m.id)).join('');
+    for (const [head, list] of [['LM Studio', state.lms.filter(m => m.id !== LOYAL)], ['Run by Intern', state.lms.filter(m => m.id === LOYAL)]])
+      if (list.length) html += `<div class="head">${head}</div>` + list.map(m => item('lms:' + m.id, m.id === LOYAL ? 'Loyal 6GB' : m.id, [m.type === 'vlm' ? 'sees images' : '', m.quantization, m.state === 'loaded' ? 'loaded' : ''].filter(Boolean).join(' · '), settings.chatModel === 'lms:' + m.id)).join('');
     if (!html) html = '<div class="hint">No models found.</div>';
     if (settings.chatModel === 'auto' && typeof benchLine === 'function') html += '<div class="hint">Pick a model to see the others compared with it (benchmark %).</div>';
   }
@@ -837,7 +847,7 @@ async function generate(chat) {
     }
   } catch (e) {
     if (e.name === 'AbortError') msg.stopped = true;
-    else msg.error = /Failed to fetch|NetworkError/.test(e.message) ? 'Lost connection to the model. Make sure Ollama / LM Studio is running, then click regenerate.' : e.message;
+    else msg.error = /Failed to fetch|NetworkError/.test(e.message) ? key === 'lms:' + LOYAL ? 'Lost connection to Loyal 6GB. Click regenerate to start it again.' : 'Lost connection to the model. Make sure Ollama / LM Studio is running, then click regenerate.' : e.message;
   } finally {
     jobRelease(job); etaDone(msg);
     msg.progress = ''; chat.updated = Date.now();
@@ -921,6 +931,15 @@ async function freeOllamaMemory() {
 }
 // The same the other way round: before an Ollama model runs, unload the chat models LM Studio is holding.
 async function freeLmsMemory() {
+  await stopLoyal();
+  await unloadLms();
+}
+// Loyal 6GB too, unless another chat is using it right now.
+async function stopLoyal() {
+  if ([...state.runs.values()].some(r => r.msg && r.msg.model === 'lms:' + LOYAL)) return;
+  try { await api('POST', '/api/loyal/stop'); } catch {}
+}
+async function unloadLms() {
   try {
     const j = await api('GET', '/lms/api/v1/models');
     const ids = (j.models || []).filter(m => m.type === 'llm').flatMap(m => (m.loaded_instances || []).map(i => i.id || i.instance_id || i));
@@ -932,6 +951,13 @@ async function freeLmsMemory() {
    like Inkling 2 Mini (1M tokens) can reserve far more memory than this computer has. */
 async function ensureLmsLoaded(model, ctx) {
   ctx = ctx || modelContext('lms:' + model);
+  if (model === LOYAL) {
+    await unloadLms();
+    const r = await api('POST', '/api/loyal/start?ctx=' + ctx);
+    if (r.error) throw new Error(r.error);
+    return;
+  }
+  await stopLoyal();
   try {
     const j = await api('GET', '/lms/api/v1/models');
     const m = (j.models || []).find(x => x.key === model);
@@ -955,14 +981,17 @@ async function streamLms(model, messages, msg, ctrl, paint, tools) {
   await freeOllamaMemory();
   await ensureLmsLoaded(model);
   // ttl: LM Studio unloads a model it loaded for us after 10 idle minutes, so it doesn't sit on the memory Ollama needs.
-  const body = { model, stream: true, ttl: 600, stream_options: { include_usage: true }, messages: messages.map(lmsMessage) };
+  const loyal = model === LOYAL;
+  const body = { model, stream: true, ...(loyal ? {} : { ttl: 600 }), stream_options: { include_usage: true }, messages: messages.map(lmsMessage) };
   if (tools) body.tools = tools;
   if (settings.temperature != null) body.temperature = settings.temperature;
+  const think = loyal && (profile() === 'quality' ? true : profile() === 'fast' ? false : !!settings.think);
+  if (loyal) body.chat_template_kwargs = { enable_thinking: think };
   const t0 = performance.now(); if (!msg._t0) msg._t0 = t0;
-  let n = 0, tThink = null, tFirst = null, usage = null; const calls = [];
-  etaStart(msg, 'lms:' + model, body, false);
-  const res = await fetch('/lms/v1/chat/completions', { method: 'POST', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
-  if (!res.ok) { let t = await res.text(); try { const j = JSON.parse(t); t = (j.error && (j.error.message || j.error)) || t; } catch {} throw new Error('LM Studio: ' + t); }
+  let n = 0, tThink = null, tFirst = null, usage = null, timings = null; const calls = [];
+  etaStart(msg, 'lms:' + model, body, think);
+  const res = await fetch(lmsBase(model) + '/v1/chat/completions', { method: 'POST', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
+  if (!res.ok) { let t = await res.text(); try { const j = JSON.parse(t); t = (j.error && (j.error.message || j.error)) || t; } catch {} throw new Error(lmsApp(model) + ': ' + t); }
   const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = '';
   for (;;) {
     const { value, done } = await reader.read(); if (done) break;
@@ -971,7 +1000,8 @@ async function streamLms(model, messages, msg, ctrl, paint, tools) {
     for (const line of lines) {
       const l = line.trim(); if (!l.startsWith('data:')) continue;
       const data = l.slice(5).trim(); if (data === '[DONE]') continue;
-      const j = JSON.parse(data); if (j.error) throw new Error('LM Studio: ' + (j.error.message || j.error));
+      const j = JSON.parse(data); if (j.error) throw new Error(lmsApp(model) + ': ' + (j.error.message || j.error));
+      if (j.timings) timings = j.timings;   // Loyal's engine reports its own exact speeds
       if (j.usage) usage = j.usage;
       const d = j.choices && j.choices[0] && j.choices[0].delta || {};
       if ((d.reasoning_content || d.reasoning || d.content || d.tool_calls) && tFirst === null) { tFirst = performance.now(); if (!msg._tFirst) msg._tFirst = tFirst; }
@@ -989,9 +1019,10 @@ async function streamLms(model, messages, msg, ctrl, paint, tools) {
   if (tThink !== null && msg.thinkSecs == null) msg.thinkSecs = (performance.now() - tThink) / 1000;
   const total = (performance.now() - t0) / 1000, gen = tFirst ? (performance.now() - tFirst) / 1000 : 0;
   const genTok = usage && usage.completion_tokens || n;
-  if (genTok && gen) msg.stats = { tps: genTok / gen };
+  const tps = timings && timings.predicted_per_second || (gen ? genTok / gen : 0);
+  if (genTok && tps) msg.stats = { tps };
   msg.perf = { ttft: ((tFirst || performance.now()) - t0) / 1000, load: 0, loaded: false, promptTok: usage && usage.prompt_tokens || 0,
-    prefillTps: 0, genTok, tps: gen ? genTok / gen : 0, total };
+    prefillTps: timings && timings.prompt_n > 50 ? timings.prompt_per_second : 0, genTok, tps, total };
   recordPerf('lms:' + model, msg.perf);
   return calls.filter(Boolean).map((c, i) => ({ ...c, id: c.id || 'call_' + i }));
 }

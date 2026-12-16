@@ -51,6 +51,8 @@ $Notify = {
 function Unload-Models($reason) {
   Write-Log "TRIP: $reason"
   # Step 1: polite unloads, each with a time limit in case the system is slow
+  Get-CimInstance Win32_Process -Filter "Name='llama-server.exe'" | Where-Object { $_.CommandLine -match '--alias loyal-6gb ' } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force }   # Loyal 6GB: Intern starts it again with the next message
   $j = Start-Job { & "$env:USERPROFILE\.lmstudio\bin\lms.exe" unload --all 2>&1 | Out-Null }
   try { (Invoke-RestMethod http://127.0.0.1:11434/api/ps -TimeoutSec 3).models | ForEach-Object {
           Invoke-RestMethod -Method Post http://127.0.0.1:11434/api/generate -TimeoutSec 3 -Body (@{ model = $_.name; keep_alive = 0 } | ConvertTo-Json) | Out-Null } } catch {}

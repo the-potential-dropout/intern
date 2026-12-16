@@ -269,10 +269,12 @@ function splitText(text, maxTokens) {
 }
 async function llmComplete(key, messages, signal) {
   if (key.startsWith('lms:')) {
-    const r = await fetch('/lms/v1/chat/completions', { method: 'POST', signal, headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify({
-      model: key.slice(4), temperature: 0.2, messages: messages.map(m => ({ role: m.role, content: m.images && m.images.length
+    const id = key.slice(4), loyal = id === LOYAL;
+    if (loyal) { await freeOllamaMemory(); await ensureLmsLoaded(id); }
+    const r = await fetch(lmsBase(id) + '/v1/chat/completions', { method: 'POST', signal, headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify({
+      model: id, temperature: 0.2, ...(loyal ? { chat_template_kwargs: { enable_thinking: false } } : {}), messages: messages.map(m => ({ role: m.role, content: m.images && m.images.length
         ? [{ type: 'text', text: m.content }, ...m.images.map(b => ({ type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + b } }))] : m.content })) }) });
-    const j = await r.json(); if (!r.ok) throw new Error((j.error && (j.error.message || j.error)) || 'LM Studio error');
+    const j = await r.json(); if (!r.ok) throw new Error((j.error && (j.error.message || j.error)) || lmsApp(id) + ' error');
     return j.choices[0].message.content || '';
   }
   const r = await fetch(OLLAMA + '/api/chat', { method: 'POST', signal, body: JSON.stringify({

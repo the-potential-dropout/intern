@@ -514,10 +514,10 @@ function renderPanel() {
   }
   // Connectors
   const dot = ok => `<span class="cdot ${ok === true ? 'ok' : ok === false ? 'off' : 'wait'}"></span>`;
-  const mcp = Agent.mcp || [];
+  const mcp = Agent.mcp || [], lmsCount = state.lms.filter(m => m.id !== LOYAL).length;
   html += sec('Connectors', `<ul class="plist conn">
     <li>${dot(state.ollama.length > 0)}<span class="grow">Ollama</span><span class="tag">${state.ollama.length} model${state.ollama.length === 1 ? '' : 's'}</span></li>
-    <li>${dot(state.lms.length > 0 ? true : false)}<span class="grow">LM Studio</span><span class="tag">${state.lms.length ? state.lms.length + ' model' + (state.lms.length === 1 ? '' : 's') : 'not running'}</span></li>
+    <li>${dot(lmsCount > 0)}<span class="grow">LM Studio</span><span class="tag">${lmsCount ? lmsCount + ' model' + (lmsCount === 1 ? '' : 's') : 'not running'}</span></li>
     <li>${dot(Agent.status === 'ready' ? true : Agent.status === 'error' ? false : null)}<span class="grow">OpenCode agent engine</span><span class="tag">${esc(Agent.status)}</span></li>
     <li>${dot(ImgGen.status ? !!ImgGen.status.installed : null)}<span class="grow">Image engine (Z-Image)</span><span class="tag">${ImgGen.status && ImgGen.status.installed ? 'ready' : 'not installed'}</span></li>
     <li>${dot(!!(window.speechSynthesis && speechSynthesis.getVoices().some(v => v.localService)))}<span class="grow">Voice: speak</span><span class="tag">${typeof speechModel === 'function' && speechModel() && settings.voiceEngine !== 'windows' ? 'natural (lfm3-audio)' : 'Windows voices'}</span></li>

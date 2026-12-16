@@ -39,7 +39,7 @@ static partial class OllamaChat
         var watchdog = new Thread(() => {
             while (true) {
                 Thread.Sleep(15000);
-                if ((DateTime.Now - lastSeen).TotalMinutes > 3) { try { listener.Stop(); } catch { } StopOpenCode(); Environment.Exit(0); }
+                if ((DateTime.Now - lastSeen).TotalMinutes > 3) { try { listener.Stop(); } catch { } StopOpenCode(); StopLoyal(); Environment.Exit(0); }
             }
         }) { IsBackground = true };
         watchdog.Start();
@@ -72,6 +72,7 @@ static partial class OllamaChat
         if (path == "/api/system/top") { UsageApi(ctx); return; }
         if (path == "/api/ollama/parallel") { ParallelApi(ctx); return; }
         if (path == "/api/ramguard") { RamGuardApi(ctx); return; }
+        if (path == "/api/loyal" || path.StartsWith("/api/loyal/")) { LoyalApi(ctx, path); return; }
         if (path.StartsWith("/api/explainer/")) { ExplainerApi(ctx, path); return; }
         if (path == "/api/system" || path == "/api/agent/routes" || path == "/api/agent/context" || path == "/api/agent/route") { RouteApi(ctx, path); return; }
         if (path.StartsWith("/api/agent/") || path == "/api/pick-folder") { AgentApi(ctx, path); return; }
@@ -151,6 +152,7 @@ static partial class OllamaChat
             if (path.StartsWith("/api/")) { ChatApi(ctx, path); return; }
             if (path.StartsWith("/oc/")) { ProxyOpenCode(ctx); return; }
             if (path.StartsWith("/lms/")) { ProxyLmStudio(ctx); return; }
+            if (path.StartsWith("/loyal/")) { ProxyLoyal(ctx); return; }
             if (ServeGenerated(res, path)) return;
             if (ServeBook(ctx, path)) return;
             if (ServeExplainer(ctx, path)) return;
