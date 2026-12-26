@@ -70,6 +70,8 @@ You don't need any accounts or API keys. Intern starts OpenCode (and LM Studio's
 
 **Portable:** download `Intern.zip` from the [Releases page](../../releases), unzip it anywhere (for example `C:\Users\<you>\Intern`), and run **Intern.exe**.
 
+**Low on disk space?** You can [run Intern and its models from an external SSD](docs/external-ssd.md).
+
 **macOS and Linux:** not available yet. Intern currently relies on Windows' PDF and text-recognition APIs, Microsoft Edge and the built-in C# compiler.
 
 Or build it from source. The C# compiler that ships with Windows is enough, with no Visual Studio needed:
